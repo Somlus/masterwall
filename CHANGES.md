@@ -1,5 +1,18 @@
 # Changes
 
+## 0.3.0
+
+- **The works load straight from Wikimedia**, in your browser, when they're needed. All 4,387 can be shown without storage, and nothing is copied. Their titles, artists and dates come from Wikidata: in English where it has them, otherwise as it gives them, often in the work's own language. 0.2.0's own English titles and translations are no longer used.
+- **Storage is no longer used.** Pictures you downloaded with 0.2.0 stay in your bucket, and this version can't delete them: see *If you downloaded pictures with 0.2.0* in the README. Your settings, your card and your original background are kept. The kinds start afresh, all on but *Violence* and *Nudes and erotic art*.
+- The kinds are switches: each on or off. One stays on at least.
+- No more mats: a work always fills the screen.
+- *Change the picture: Never* keeps the work that's up.
+- The card, made two squares by two or bigger, shows other works one after another, with *Make it my desktop*, *Next* and *Full screen*. It starts with the work on your desktop, and keeps the next one loaded; while that's still on its way, *Next* shows Starscape's spokes.
+- The display, at `/apps/masterwall/show`: only the works, filling the screen, at a pace each browser chooses. One click from the card or the settings page puts it on the whole screen, also inside Starscape.
+- The display link, for a screen that isn't logged in to your ship, such as a TV: it shows the works and nothing else. *New link* stops the old one.
+- The settings page uses Starscape's look, in light and dark.
+- The question about a work is gone: only six of the twenty built-in works had one.
+
 ## 0.2.0
 
 - Two new kinds to choose from: *Violence* (145 works) and *Nudes and erotic art* (138). Both start at nothing, also if you already have Masterwall. Their works are copied and shown only if you raise that slider yourself; *Make all equal* leaves them alone, and at nothing again they stop being shown at once.

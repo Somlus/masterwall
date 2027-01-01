@@ -60,18 +60,18 @@ function mind(s) {
 
 // --- the works ---
 // The list: a line for each work, its Wikidata number, kind, whether it suits a desktop,
-// and where its picture is. See /tools/slim.mjs
+// its shape, and where its picture is. See /tools/slim.mjs
 let listing = null
 const works = src => listing ??= fetch(src, { credentials: 'same-origin' })
   .then(r => { if (!r.ok) throw new Error(); return r.text() })
   .then(text => text.split('\n').filter(Boolean).map(line => {
-    const [id, kind, fits, folder, file, thumb = ''] = line.split('\t')
-    return { id, kind, fits: fits === 'y', folder, file, thumb, live: true }
+    const [id, kind, fits, shape, folder, file, thumb = ''] = line.split('\t')
+    return { id, kind, fits: fits === 'y', shape: Number(shape) / 1000, folder, file, thumb, live: true }
   }))
   .catch(() => { listing = null; throw new Error('The list of works didn’t load.') })
-// Wikimedia makes pictures in these widths only
-const WIDTHS = [330, 500, 960, 1280, 1920]
-const width = px => WIDTHS.find(w => w >= px) || 1920
+// Wikimedia makes pictures in these widths only. 3840 only of a picture that big
+const WIDTHS = [330, 500, 960, 1280, 1920, 3840]
+const width = px => WIDTHS.find(w => w >= px) || 3840
 const picture = (w, px = 1920) => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + w.folder[0] + '/' + w.folder + '/' + w.file + '/' + width(px) + 'px-' + (w.thumb || w.file)
 const source = w => w.live ? 'https://commons.wikimedia.org/wiki/File:' + w.file : w.source
 

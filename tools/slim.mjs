@@ -7,7 +7,9 @@
 //
 // One line for each work, its fields apart by tabs:
 //
-//   Wikidata number   kind   y if it suits a desktop, else n   folder   file   thumbnail?
+//   Wikidata number   kind   y if it suits a desktop, else n   shape   folder   file   thumbnail?
+//
+// Its shape is its width over its height, times 1000.
 //
 // The picture is https://thumb.wikimedia.org/wikipedia/commons/thumb/<folder's first
 // letter>/<folder>/<file>/<width>px-<file>. For long names Wikimedia calls the small ones
@@ -33,6 +35,6 @@ for (const w of WORKS) {
   if (!/^thumbnail\.\w+$/.test(thumb || 'thumbnail.x')) throw new Error('unexpected thumbnail: ' + w.url)
   const r = w.w / w.h
   const fits = r >= SCREEN * (1 - (CLOSE.has(w.type) ? ENDS_CLOSE : ENDS)) && r <= SCREEN / (1 - SIDES)
-  out.push([w.id, w.type, fits ? 'y' : 'n', m[2], m[3], thumb].join('\t').replace(/\t$/, ''))
+  out.push([w.id, w.type, fits ? 'y' : 'n', Math.round(r * 1000), m[2], m[3], thumb].join('\t').replace(/\t$/, ''))
 }
 process.stdout.write(out.join('\n') + '\n')

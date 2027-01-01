@@ -27,6 +27,10 @@
 ::    It reads and writes those four entries, and touches nothing else outside
 ::    this desk.
 ::
+::    THE DISPLAY, /apps/masterwall/show, is only works, one after another,
+::    filling the screen. It needs only a browser logged in to this ship,
+::    not Starscape.
+::
 ::    WHO CAN DO WHAT. Web pages are only for the owner, logged in. One
 ::    thing is public: the twenty built-in pictures, at /apps/masterwall/pic/,
 ::    read only. They have to be, as a background can be loaded from another
@@ -67,6 +71,8 @@
 /*  page-js  %js   /web/page/js
 /*  card-js  %js   /web/card/js
 /*  ship-js  %js   /web/ship/js
+/*  display     %html  /web/show/html
+/*  display-js  %js   /web/show/js
 /*  style   %css   /web/style/css
 /*  works-txt  %txt  /web/works/txt
 |%
@@ -227,9 +233,11 @@
   |=  line=@t
   ^-  (unit row)
   =/  f=(list @t)  (fields line)
-  ?.  ?=([@ @ @ @ @ *] f)  ~
-  =/  thumb=@t  ?~(t.t.t.t.t.f '' i.t.t.t.t.t.f)
-  `[(@ta i.f) (@ta i.t.f) =('y' i.t.t.f) i.t.t.t.f i.t.t.t.t.f thumb]
+  ::  the fourth, its shape, is for the pages
+  ::
+  ?.  ?=([@ @ @ @ @ @ *] f)  ~
+  =/  thumb=@t  ?~(t.t.t.t.t.t.f '' i.t.t.t.t.t.t.f)
+  `[(@ta i.f) (@ta i.t.f) =('y' i.t.t.f) i.t.t.t.t.f i.t.t.t.t.t.f thumb]
 ++  fields
   |=  line=@t
   ^-  (list @t)
@@ -1151,7 +1159,8 @@
   ::
   ?.  &(authenticated.req =(our src):bowl)
     ?:  &(=(~ ext.line) !?=([%token ~] sit))
-      [[307 ~[['location' '/~/login?redirect=/apps/masterwall'] ['cache-control' 'no-store']]] ~]
+      =/  back=@t  ?:(?=([%show ~] sit) '/apps/masterwall/show' '/apps/masterwall')
+      [[307 ~[['location' (cat 3 '/~/login?redirect=' back)] ['cache-control' 'no-store']]] ~]
     [[403 ~[['cache-control' 'no-store']]] ~]
   ?+    [sit ext.line]  gone
   ::  what a page sends back with a change, for one that was open over an update
@@ -1170,6 +1179,8 @@
   ::
       [~ ~]                    (file 'text/html; charset=utf-8' page)
       [[%card ~] ~]            (file 'text/html; charset=utf-8' tile)
+      [[%show ~] ~]            (file 'text/html; charset=utf-8' display)
+      [[%show ~] ~ %js]        (file 'text/javascript; charset=utf-8' display-js)
       [[%page ~] ~ %js]        (file 'text/javascript; charset=utf-8' page-js)
       [[%card ~] ~ %js]        (file 'text/javascript; charset=utf-8' card-js)
       [[%ship ~] ~ %js]        (file 'text/javascript; charset=utf-8' ship-js)

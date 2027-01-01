@@ -1,5 +1,7 @@
-// The app's page, which is also its settings.
+// The app's page, which is also its page in Starscape's Settings.
 'use strict'
+// in Settings it lies on Settings itself, so it paints no color of its own
+try { if (frameElement?.classList.contains('theirs')) document.documentElement.classList.add('in-settings') } catch {}
 let state = null, listed = ''
 const say = text => { $('note').textContent = text; $('note').hidden = !text }
 const ask = json => { say(''); return change(json).catch(e => { say(e.message); if (state) draw(state) }) }
@@ -9,6 +11,7 @@ const KINDS = [['landscapes', 'Landscapes'], ['people-and-daily-life', 'People a
   ['still-life-and-flowers', 'Still life and flowers'], ['portraits', 'Portraits'], ['winter-scenes', 'Winter scenes'], ['history-and-legends', 'History and legends'],
   ['violence', 'Violence', 'Battles, hunts, martyrs and myths, some hard to look at.'], ['nudes-and-erotic-art', 'Nudes and erotic art', 'Nude adults, and some erotic scenes.']]
 const make = (tag, props = {}, ...kids) => { const el = Object.assign(document.createElement(tag), props); el.append(...kids); return el }
+const flip = (el, on) => el.setAttribute('aria-checked', String(on))
 const link = w => make('a', { href: /^https:\/\/commons\.wikimedia\.org\//.test(w.source) ? w.source : '#', target: '_blank', rel: 'noopener noreferrer', textContent: 'Wikimedia Commons' })
 
 // Starscape keeps its desktop on the ship, and a copy in the browser. If the ship has none
@@ -21,7 +24,7 @@ const unsent = () => {
 function caption(s) {
   const on = s.caption === 'set' || s.caption === 'moved'
   const unknown = s.caption === 'odd' || (s.caption === 'none' && unsent())
-  $('caption').checked = on
+  flip($('caption'), on)
   $('caption').disabled = !s.starscape || unknown
   $('corner').hidden = s.caption !== 'moved'
   $('about-caption').textContent = s.starscape && unknown
@@ -32,7 +35,7 @@ function caption(s) {
 function draw(s) {
   state = s
   caption(s)
-  for (const id of ['top', 'sets', 'help']) $(id).hidden = false
+  for (const el of document.querySelectorAll('section')) el.hidden = false
   $('switch').textContent = s.on ? 'Switch off' : 'Start'
   $('switch').disabled = !s.on && !s.starscape
   $('said').textContent = !s.starscape
@@ -44,7 +47,7 @@ function draw(s) {
       + (['off', 'none'].includes(s.caption) && !$('caption').disabled ? ' A card goes at the lower left of your desktop.' : '')
   $('before').hidden = !s.back
   const w = s.on && s.now
-  $('current').hidden = $('acts').hidden = !w
+  $('current').hidden = $('next').hidden = !w
   if (w) {
     const pic = w.live ? picture(w, 960) : w.pic + '#fit'
     if ($('pic').getAttribute('src') !== pic) $('pic').src = pic
@@ -58,8 +61,13 @@ function draw(s) {
   $('minutes').replaceChildren(make('option', { value: 'keep', textContent: 'Never', selected: s.keep }),
     ...times.map(([m, t]) => make('option', { value: m, textContent: 'Every ' + t, selected: !s.keep && m === s.minutes })))
   const off = new Set(s.off), shown = KINDS.filter(([k]) => !off.has(k)).length
-  $('kinds').replaceChildren(...KINDS.map(([k, name, note]) => make('label', { className: 'row' }, make('span', {}, name, ...(note ? [make('small', { textContent: note })] : [])),
-    make('input', { type: 'checkbox', name: k, checked: !off.has(k), disabled: shown === 1 && !off.has(k) }))))
+  if (!$('kinds').childElementCount) $('kinds').append(...KINDS.map(([k, name, note]) => {
+    const el = make('button', { className: 'switch', name: k }, make('span', {}, make('b', { textContent: name }), ...(note ? [make('small', { textContent: note })] : [])), make('i'))
+    el.setAttribute('role', 'switch')
+    return el
+  }))
+  // the last one left stays on
+  for (const el of $('kinds').children) { flip(el, !off.has(el.name)); el.disabled = shown === 1 && !off.has(el.name) }
   // an update can change the works while this page is open
   const list = JSON.stringify(s.works)
   if (list !== listed) $('works').replaceChildren(...s.works.map(w =>
@@ -71,9 +79,19 @@ $('back').onclick = () => ask({ back: true })
 $('leave').onclick = () => ask({ back: false })
 $('next').onclick = () => ask({ next: true })
 $('minutes').onchange = e => ask(e.target.value === 'keep' ? { keep: true } : { minutes: Number(e.target.value) })
-$('caption').onchange = e => ask(e.target.checked ? { caption: 'on', bare: !unsent() } : { caption: 'off' })
+$('caption').onclick = e => {
+  const on = e.currentTarget.getAttribute('aria-checked') !== 'true'
+  flip(e.currentTarget, on)
+  ask(on ? { caption: 'on', bare: !unsent() } : { caption: 'off' })
+}
 $('move').onclick = () => ask({ caption: 'corner' })
-$('kinds').onchange = e => ask({ kind: e.target.name, show: e.target.checked })
+$('kinds').onclick = e => {
+  const el = e.target.closest('.switch')
+  if (!el || el.disabled) return
+  const on = el.getAttribute('aria-checked') !== 'true'
+  flip(el, on)
+  ask({ kind: el.name, show: on })
+}
 
 let newest = null
 listen(async s => { newest = s; await named(s.now); if (newest === s) draw(s) }, () => say('This page lost its connection to your ship. Reload it to try again.'))

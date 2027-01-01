@@ -91,7 +91,7 @@ async function step() {
     const w = list.shift(); list.push(w)
     names([w, ...list.slice(0, 4)].map(w => w.id)).then(told, () => {})
     const back = front === $('one') ? $('two') : $('one')
-    back.src = picture(w, need())
+    back.src = picture(w, Math.min(need(), 1920))
     const ok = await back.decode().then(() => true, () => false)
     if (mine !== turn || !running) return
     if (!ok) continue

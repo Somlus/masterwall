@@ -25,7 +25,9 @@ async function change(json, again = false) {
 // hear(state) is called with everything there is to show, at first and at each change.
 // The ship has room for so many open pages, each on a path of its own. If this one had to
 // make way, it comes back after a while.
+let joined = false
 async function listen(hear, lost) {
+  joined = true
   const join = () => send({ id: ++count, action: 'subscribe', ship: window.ship, app: 'masterwall', path: '/ui/p' + Math.random().toString(36).slice(2, 14) })
   try { await join() }
   catch (e) { lost(); return }
@@ -181,7 +183,7 @@ function measure(s) {
   }
   i.src = picture(w, 330)
 }
-addEventListener('pagehide', () => { fetch(channel, { method: 'PUT', keepalive: true, credentials: 'same-origin',
+addEventListener('pagehide', () => { if (joined) fetch(channel, { method: 'PUT', keepalive: true, credentials: 'same-origin',
   headers: { 'content-type': 'application/json' }, body: JSON.stringify([{ id: ++count, action: 'delete' }]) }).catch(() => {}) })
 const $ = id => document.getElementById(id)
 const byline = w => [w.artist, w.year].filter(Boolean).join(', ')

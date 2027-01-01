@@ -46,6 +46,7 @@ function draw(s) {
     : s.why === 'off' ? 'Switched off. Your own background is back.' : 'Ready to start. Your present background is kept, and comes back when you switch this off.'
       + (['off', 'none'].includes(s.caption) && !$('caption').disabled ? ' A card goes at the lower left of your desktop.' : '')
   $('before').hidden = !s.back
+  $('link').value = s.display ? location.origin + s.display : ''
   const w = s.on && s.now
   $('current').hidden = $('next').hidden = !w
   if (w) {
@@ -89,6 +90,15 @@ $('move').onclick = () => ask({ caption: 'corner' })
 $('display').hidden = !holder()
 $('open').hidden = !!holder()
 $('display').onclick = () => fill()
+$('copy').onclick = async () => {
+  const text = $('link').value
+  let done = false
+  try { await navigator.clipboard.writeText(text); done = true } catch {}
+  if (!done) { $('link').focus(); $('link').select() }
+  $('copied').textContent = done ? 'Copied' : ''
+  setTimeout(() => { $('copied').textContent = '' }, 2500)
+}
+$('relink').onclick = () => { say(''); change({ relink: true }).then(() => { $('copied').textContent = 'New link made'; setTimeout(() => { $('copied').textContent = '' }, 2500) }, e => say(e.message)) }
 $('kinds').onclick = e => {
   const el = e.target.closest('.switch')
   if (!el || el.disabled) return

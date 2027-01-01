@@ -60,6 +60,7 @@ const warm = list => { const w = list[0]; if (w && ahead?.w !== w) ahead = { w, 
 const waits = on => { clearTimeout(spin); if (on) spin = setTimeout(() => $('next').classList.add('wait'), 150); else $('next').classList.remove('wait') }
 // up, over the one before: fading, or at once
 async function put(w, src, fade = true, fresh = true) {
+  if (!state) return false
   const back = front === $('one') ? $('two') : $('one')
   for (const img of [front, back]) img.classList.toggle('at-once', !fade)
   if (!await load(back, src)) return false
@@ -118,8 +119,12 @@ $('next').onclick = () => step()
 // screen takes it away. Opened at its own address, it has a button to fill the screen
 const asked = new URLSearchParams(location.search)
 const inside = asked.has('inside') && parent !== window
+// By its link, on a screen not logged in, such as a TV: it asks the ship only which
+// kinds to leave out, now and then, and changes nothing
+const shared = /^\/apps\/masterwall\/show\/[0-9a-f]{32}$/.test(location.pathname)
 const leave = () => { try { parent.holder().ownerDocument.exitFullscreen().catch(() => {}) } catch {} }
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})
+if (shared) $('leave').hidden = true
 if (inside) {
   $('leave').hidden = true
   Object.assign($('full'), { hidden: false, textContent: 'Leave full screen', onclick: leave })
@@ -152,5 +157,21 @@ const hear = s => {
 let unhear = null
 try { if (inside) unhear = parent.echo(hear) } catch {}
 if (unhear) addEventListener('pagehide', unhear)
+else if (shared) ask()
 else listen(hear, () => say('This page lost its connection to your ship. Reload it to try again.'))
+// every 5 minutes. A link that was replaced stops here; a ship that doesn't answer
+// is asked again
+async function ask() {
+  const res = await fetch(location.pathname + '/status.json', { cache: 'no-store' }).catch(() => null)
+  if (res?.status === 404) return gone()
+  const s = res?.ok ? await res.json().catch(() => null) : null
+  if (s) hear(s)
+  setTimeout(ask, 5 * 60000)
+}
+function gone() {
+  clearTimeout(clock); state = null; busy = true
+  for (const img of [$('one'), $('two')]) { img.classList.remove('on'); img.removeAttribute('src') }
+  $('named').hidden = true; $('bar').hidden = true
+  say('This link has been replaced. Ask for the new one.')
+}
 wake()

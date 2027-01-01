@@ -29,6 +29,8 @@ body.page { background: var(--ss-panel) }
 .page .switch:disabled { cursor: default }
 .page .switch:disabled i { opacity: .45 }
 .page #corner { margin-top: 4px }
+.page #link { font: 13px var(--ss-mono); text-overflow: ellipsis }
+.page #screen label { margin-top: 12px }
 .page #which > p { margin-bottom: 4px }
 .page section > h2 + p + p { margin-top: 8px }
 .page details { margin-top: 10px }

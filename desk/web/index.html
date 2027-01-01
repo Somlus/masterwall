@@ -38,6 +38,13 @@
   <button id="caption" class="switch" role="switch" aria-checked="false"><span><b>Show the card</b><small id="about-caption"></small></span><i></i></button>
   <p id="corner" hidden><button id="move" class="push">Move it to the lower left</button></p>
 </section>
+<section id="screen" hidden>
+  <h2>Display link</h2>
+  <p>Shows the display on another screen, such as a TV, without logging in. Anyone with it sees the works, and nothing else.</p>
+  <label><span>Link</span><input id="link" readonly></label>
+  <div class="row"><button id="copy" class="push">Copy</button><button id="relink" class="push">New link</button><span id="copied" class="done" role="status"></span></div>
+  <p><small>A new link stops the old one working.</small></p>
+</section>
 <section id="which" hidden>
   <h2>Kinds</h2>
   <p>What the desktop, the card and the display choose from.</p>
@@ -50,7 +57,7 @@
 </section>
 <section class="help" hidden>
   <h2>The display</h2>
-  <p>Only the works, filling the screen, one after another. Move the pointer or tap for its buttons. It has an address of its own, <code>/apps/masterwall/show</code> on your ship, so an old laptop or a TV’s browser signed in to your ship can be left showing it.</p>
+  <p>Only the works, filling the screen, one after another. Move the pointer or tap for its buttons. For a screen you leave on, such as a TV, open the display link in its browser.</p>
 </section>
 <section class="help" hidden>
   <h2>Before you remove the app</h2>

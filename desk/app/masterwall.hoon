@@ -32,10 +32,15 @@
 ::    not Starscape. The card and the page can put it on the whole screen
 ::    with one click, in a frame of their own, hence frame-src 'self'.
 ::
-::    WHO CAN DO WHAT. Web pages are only for the owner, logged in. One
-::    thing is public: the twenty built-in pictures, at /apps/masterwall/pic/,
-::    read only. They have to be, as a background can be loaded from another
-::    of the ship's addresses, where the browser isn't logged in.
+::    WHO CAN DO WHAT. Web pages are only for the owner, logged in. Three
+::    things are public, read only. The twenty built-in pictures, at
+::    /apps/masterwall/pic/: they have to be, as a background can be loaded
+::    from another of the ship's addresses, where the browser isn't logged
+::    in. The display, at /apps/masterwall/show/<link>, for a screen such as
+::    a TV, to anyone with that link, a secret that {"relink": true}
+::    replaces: the page, the kinds left out, and the list of works, nothing
+::    else. And that page's code and style, ship.js, show.js and style.css,
+::    which are the same for anyone.
 ::
 ::    CHANGES come one way: a POST to /apps/masterwall/change from the
 ::    app's own pages. +from-here checks that it is one. They are not
@@ -58,6 +63,8 @@
 ::                                       or corner, to move it there
 ::      {"here": true}                   load built-in pictures from this
 ::                                       address
+::      {"relink": true}                 a new display link. The old one
+::                                       stops
 ::      {"away": true, "by": "k3f9"}     Wikimedia doesn't load, or does
 ::
 ::    "on", "set" and "caption" can have "bare": true with them: that
@@ -162,7 +169,26 @@
       off=(set @ta)
       light=(map @ta ?)
   ==
-+$  versioned-state  $%(state-0 state-1 state-2 state-3)
+::  link: the display's address for a screen not logged in, a secret
+::
++$  state-4
+  $:  %4
+      on=?
+      =why
+      every=@dr
+      keep=?
+      now=(unit @ta)
+      seen=(set @ta)
+      next=(unit @da)
+      origin=@t
+      was=(unit was)
+      token=@t
+      away=(unit away)
+      off=(set @ta)
+      light=(map @ta ?)
+      link=@t
+  ==
++$  versioned-state  $%(state-0 state-1 state-2 state-3 state-4)
 ::  row: one work in the list. See /tools/slim.mjs
 ::
 +$  row  [id=@ta kind=@ta fits=? folder=@t file=@t thumb=@t]
@@ -253,8 +279,8 @@
 ::
 ++  shut  (silt `(list @ta)`~[%violence %nudes-and-erotic-art])
 ++  start-state
-  ^-  state-3
-  [%3 | %new ~m30 | ~ ~ ~ '' ~ '' ~ shut ~]
+  ^-  state-4
+  [%4 | %new ~m30 | ~ ~ ~ '' ~ '' ~ shut ~ '']
 ::  0.2.0 kept a downloaded work as a file, q123.svg: it's Q123 in the list
 ::
 ++  from-file
@@ -269,8 +295,14 @@
   |=  eny=@
   ^-  @t
   (scot %uv (end [3 16] eny))
+::  32 hex digits: no dots, which a web address would take for its ending
+::
+++  new-link
+  |=  eny=@
+  ^-  @t
+  (crip ((x-co:co 32) (end [3 16] (shas %link eny))))
 --
-=/  state=state-3  start-state
+=/  state=state-4  start-state
 =/  catalogue=(list row)  (read-works works-txt)
 =/  by-id=(map @ta row)
   (malt (turn catalogue |=(=row [id.row row])))
@@ -294,7 +326,7 @@
     hc    ~(. +> bowl)
 ++  on-init
   ^-  (quip card _this)
-  :_  this(token.state (new-token eny.bowl))
+  :_  this(token.state (new-token eny.bowl), link.state (new-link eny.bowl))
   :~  [%pass /eyre/connect %arvo %e %connect [~ /apps/masterwall] dap.bowl]
       hear-desktop:hc
   ==
@@ -319,7 +351,12 @@
         (bind now.old from-file)  ~  next.old  origin.old  was.old
         token.old  ~  shut  ~
     ==
-  ?>  ?=(%3 -.old)
+  =?  old  ?=(%3 -.old)
+    :*  %4  on.old  why.old  every.old  keep.old  now.old  seen.old
+        next.old  origin.old  was.old  token.old  away.old  off.old
+        light.old  (new-link eny.bowl)
+    ==
+  ?>  ?=(%4 -.old)
   ::  a new token every time. Open pages are told it at once
   ::
   =.  state  old(token (new-token eny.bowl))
@@ -695,13 +732,13 @@
   ?~  next.state  ~
   [%pass /next/(scot %da u.next.state) %arvo %b %rest u.next.state]~
 ++  wait
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   =/  old  rest
   ?:  |(!on.state keep.state)  [old state(next ~)]
   =/  at=@da  (add now.bowl every.state)
   [(snoc old [%pass /next/(scot %da at) %arvo %b %wait at]) state(next `at)]
 ++  advance
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   ?.  on.state  [rest state(next ~)]
   =?  state  ?=(~ away.state)
     =/  new  (pick pool now.state seen.state)
@@ -715,7 +752,7 @@
 ::
 ++  put-up
   |=  id=@ta
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   =.  state  state(now `id, seen (~(put in seen.state) id), keep &)
   =/  cards  show
   =^  more  state  wait
@@ -730,7 +767,7 @@
 ::  after something changed: may the present one stay?
 ::
 ++  settle
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   ?.  on.state  [~ state]
   ?^  away.state  [~ state]
   ?~  now.state  advance
@@ -741,13 +778,13 @@
 ::
 ++  gone-away
   |=  by=@ta
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   ?.  =(~ away.state)  [~ state]
   =.  away.state  `[now.bowl by stand-in]
   [?.(on.state ~ show) state]
 ++  come-back
   |=  by=@ta
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   =/  old  away.state
   ?~  old  [~ state]
   ?.  |(=(by by.u.old) (gth now.bowl (add ~m30 since.u.old)))
@@ -771,7 +808,7 @@
 ::  after an update: carry on where we were
 ::
 ++  wake-up
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   =/  bind=(list card)
     :*  [%pass /eyre/connect %arvo %e %connect [~ /apps/masterwall] dap.bowl]
         [%pass /desktop %agent [our.bowl %settings] %leave ~]
@@ -797,7 +834,7 @@
 ::
 ++  act
   |=  [=json from=@t]
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   ?>  ?=([%o *] json)
   =/  has  ~(has by p.json)
   =/  get  |=(key=@t (~(got by p.json) key))
@@ -861,6 +898,9 @@
     ::
     ?>  &((lte (met 3 by) 40) ((sane %ta) by))
     ?:((flag (get 'away')) (gone-away by) (come-back by))
+  ?:  (has 'relink')
+    ?>  (flag (get 'relink'))
+    [~ state(link (new-link eny.bowl))]
   ?:  (has 'here')
     ?>  (flag (get 'here'))
     =.  origin.state  from
@@ -902,7 +942,7 @@
 ::
 ++  start
   |=  [from=@t bare=? want=(unit @ta)]
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   ?>  ready
   =.  origin.state  from
   ?:  on.state  [show state]
@@ -937,7 +977,7 @@
   ~[(write %background (fall background.u.was.state 'first')) own]
 ++  stop
   |=  =why
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   ?.  on.state  [~ state]
   ::  what was there before is kept until it's put back: if something else took
   ::  our place, that may not have been your doing. The page offers it
@@ -949,7 +989,7 @@
 ::
 ++  heard
   |=  raw=*
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   ?.  on.state  [~ state]
   =/  got
     ((soft ,[%put-entry %starscape %layout key=@tas %s val=@t]) raw)
@@ -1001,6 +1041,7 @@
       off+a+(turn ~(tap in off.state) |=(k=@ta s+k))
       list+s+(cat 3 '/apps/masterwall/works.txt?' works-tag)
       works+a+(turn all:works as-json)
+      display+s+(cat 3 '/apps/masterwall/show/' link.state)
   ==
 ::  a work in the list: where its picture is. Its title and artist the
 ::  pages ask of Wikidata
@@ -1090,7 +1131,7 @@
 ::
 ++  asked
   |=  [id=@ta req=inbound-request:eyre]
-  ^-  (quip card state-3)
+  ^-  (quip card state-4)
   =/  line  (parse-request-line:server url.request.req)
   ?.  ?&  =(%'POST' method.request.req)
           =(/apps/masterwall/change site.line)
@@ -1156,6 +1197,36 @@
         :-  'content-security-policy'
         'default-src \'none\'; img-src data:; style-src \'unsafe-inline\'; sandbox'
     ==
+  ::  the display by its link, for a screen not logged in: the page, the
+  ::  kinds left out, and the list. With any other link, nothing
+  ::
+  ?:  ?=([%show @ *] sit)
+    ?.  =(i.t.sit link.state)  gone
+    ?+    [t.t.sit ext.line]  gone
+        [~ ~]  (file 'text/html; charset=utf-8' display)
+    ::
+        [[%status ~] ~ %json]
+      =,  enjs:format
+      :_  =-  `(as-octs:mimes:html (en:json:html -))
+          %-  pairs
+          :~  off+a+(turn ~(tap in off.state) |=(k=@ta s+k))
+              list+s+(rap 3 '/apps/masterwall/show/' link.state '/works.txt?' works-tag ~)
+          ==
+      [200 ~[['content-type' 'application/json'] ['cache-control' 'no-store'] ['x-content-type-options' 'nosniff']]]
+    ::
+        [[%works ~] ~ %txt]
+      :_  `(as-octs:mimes:html list-text)
+      :-  200
+      :~  ['content-type' 'text/plain; charset=utf-8']
+          ['cache-control' 'private, max-age=31536000, immutable']
+          ['x-content-type-options' 'nosniff']
+      ==
+    ==
+  ::  and the code and the look of that page, the same for anyone
+  ::
+  ?:  =([/show `%js] [sit ext.line])  (file 'text/javascript; charset=utf-8' display-js)
+  ?:  =([/ship `%js] [sit ext.line])  (file 'text/javascript; charset=utf-8' ship-js)
+  ?:  =([/style `%css] [sit ext.line])  (file 'text/css; charset=utf-8' style)
   ::  everything else is the owner's
   ::
   ?.  &(authenticated.req =(our src):bowl)
@@ -1181,11 +1252,8 @@
       [~ ~]                    (file 'text/html; charset=utf-8' page)
       [[%card ~] ~]            (file 'text/html; charset=utf-8' tile)
       [[%show ~] ~]            (file 'text/html; charset=utf-8' display)
-      [[%show ~] ~ %js]        (file 'text/javascript; charset=utf-8' display-js)
       [[%page ~] ~ %js]        (file 'text/javascript; charset=utf-8' page-js)
       [[%card ~] ~ %js]        (file 'text/javascript; charset=utf-8' card-js)
-      [[%ship ~] ~ %js]        (file 'text/javascript; charset=utf-8' ship-js)
-      [[%style ~] ~ %css]      (file 'text/css; charset=utf-8' style)
   ==
 ++  gone  `simple-payload:http`[[404 ~[['cache-control' 'no-store']]] ~]
 ::  pictures come from Wikimedia, names from Wikidata, and the twenty from

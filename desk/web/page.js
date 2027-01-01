@@ -85,6 +85,10 @@ $('caption').onclick = e => {
   ask(on ? { caption: 'on', bare: !unsent() } : { caption: 'off' })
 }
 $('move').onclick = () => ask({ caption: 'corner' })
+// the display on the whole screen; where the browser won't, at its own address
+$('display').hidden = !holder()
+$('open').hidden = !!holder()
+$('display').onclick = () => fill()
 $('kinds').onclick = e => {
   const el = e.target.closest('.switch')
   if (!el || el.disabled) return

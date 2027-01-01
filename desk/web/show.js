@@ -82,16 +82,22 @@ $('bar').addEventListener('pointerleave', wake)
 $('pace').replaceChildren(...PACES.map(([m, t]) => Object.assign(document.createElement('option'), { value: m, textContent: t, selected: m === pace() })))
 $('pace').onchange = e => { try { localStorage[PACE] = e.target.value } catch {} clearTimeout(clock); clock = setTimeout(step, pace() * 60000) }
 $('next').onclick = () => step()
-// full screen where the browser allows it. Inside Starscape, its window does
+// Put on the whole screen by the card or the page, it's in them, and leaving full
+// screen takes it away. Opened at its own address, it has a button to fill the screen
+const inside = location.search === '?inside' && parent !== window
+const leave = () => { try { parent.holder().ownerDocument.exitFullscreen().catch(() => {}) } catch {} }
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})
-if (document.fullscreenEnabled) {
+if (inside) {
+  $('leave').hidden = true
+  Object.assign($('full'), { hidden: false, textContent: 'Leave full screen', onclick: leave })
+} else if (document.fullscreenEnabled) {
   $('full').hidden = false
   $('full').onclick = full
   document.addEventListener('fullscreenchange', () => { $('full').textContent = document.fullscreenElement ? 'Leave full screen' : 'Full screen'; awake() })
 }
 addEventListener('keydown', e => {
   if (e.target.closest?.('select')) return
-  if (e.key === 'f' && document.fullscreenEnabled) full()
+  if (e.key === 'f') inside ? leave() : document.fullscreenEnabled && full()
   if (e.key === 'ArrowRight') step()
 })
 // The screen stays on while this is in sight. Browsers allow it only on https, or on
@@ -104,9 +110,13 @@ async function awake() {
 document.addEventListener('visibilitychange', () => { awake(); if (!document.hidden && state && !up) step() })
 awake()
 
-listen(s => {
+const hear = s => {
   const first = !state, gone = up && s.off.includes(up.kind)
   state = s
   if (first || gone) step()
-}, () => say('This page lost its connection to your ship. Reload it to try again.'))
+}
+let unhear = null
+try { if (inside) unhear = parent.echo(hear) } catch {}
+if (unhear) addEventListener('pagehide', unhear)
+else listen(hear, () => say('This page lost its connection to your ship. Reload it to try again.'))
 wake()

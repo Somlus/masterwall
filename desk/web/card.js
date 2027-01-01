@@ -14,7 +14,7 @@ const big = () => innerWidth >= 150 && innerHeight >= 150
 function draw() {
   const wide = big()
   body.classList.toggle('big', wide)
-  wide ? slides() : still()
+  wide && !filling ? slides() : still()
   const w = state && state.on && state.now
   body.classList.toggle('off', !w)
   body.classList.toggle('high', innerHeight > 120)
@@ -67,7 +67,7 @@ addEventListener('resize', again)
 
 // --- one work after another ---
 const HOLD = 15000 // how long each stays
-let deck = [], dealt = '', up = null, running = false, clock = 0, turn = 0, front = $('one')
+let deck = [], dealt = '', up = null, running = false, filling = false, clock = 0, turn = 0, front = $('one')
 // the works of the kinds you want, in an order of chance
 async function shuffled() {
   const off = new Set(state.off), key = state.list + [...off].sort()
@@ -124,6 +124,13 @@ $('desk').onclick = () => {
   change({ set: up.id }).catch(() => { $('desk').textContent = 'Try again'; $('desk').disabled = false })
 }
 $('skip').onclick = () => { running && step() }
+// the display, on the whole screen. Where the browser won't, it opens in a window
+$('full').hidden = !holder()
+$('open').hidden = !!holder()
+$('full').onclick = () => {
+  if (!fill(() => { filling = false; again() })) return
+  filling = true; still(); show(false)
+}
 document.addEventListener('visibilitychange', () => { if (!document.hidden && running) step() })
 
 // The buttons stay hidden until you point at the card or tap it. Starscape keeps the

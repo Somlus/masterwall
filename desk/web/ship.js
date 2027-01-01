@@ -33,12 +33,18 @@ async function listen(hear, lost) {
   from.onmessage = e => {
     const m = JSON.parse(e.data)
     send({ id: ++count, action: 'ack', 'event-id': Number(e.lastEventId) }).catch(() => {})
-    if (m.response === 'diff') { token = m.json.token; hear(m.json); mind(m.json); tend(m.json) }
+    if (m.response === 'diff') { token = m.json.token; lastHeard = m.json; hear(m.json); mind(m.json); tend(m.json); for (const f of echoes) f(m.json) }
     if (m.response === 'quit') setTimeout(() => join().catch(lost), 15000 + Math.random() * 15000)
     if (m.response === 'subscribe' && m.err) lost()
   }
   from.onerror = () => { if (from.readyState === 2) lost() }
 }
+// The display, when it's in this page, hears what this page hears, over this page's
+// connection: in Starscape a card has only the one it shares
+let lastHeard = null
+const echoes = new Set()
+function echo(f) { echoes.add(f); if (lastHeard) f(lastHeard); return () => echoes.delete(f) }
+
 // Starscape keeps a full address for a built-in picture, and a ship can have more than
 // one. Use an https one if we're on it: a page on https can't load from http.
 // Otherwise change it only if the picture doesn't load from where it is now. We
@@ -172,3 +178,31 @@ addEventListener('pagehide', () => { fetch(channel, { method: 'PUT', keepalive: 
   headers: { 'content-type': 'application/json' }, body: JSON.stringify([{ id: ++count, action: 'delete' }]) }).catch(() => {}) })
 const $ = id => document.getElementById(id)
 const byline = w => [w.artist, w.year].filter(Boolean).join(', ')
+
+// --- the display, filling the screen ---
+// From a click on the card or the page. In Starscape, this page runs in a box of
+// Starscape's, and the browser lets that box fill the screen, with the display put
+// in it: so one click puts the works on the whole screen. It's the browser's own
+// call on the box we're in, the same page's, so nothing of Starscape's changes. In a
+// tab of its own, the page itself fills the screen.
+function holder() {
+  try { if (frameElement && frameElement.ownerDocument.fullscreenEnabled) return frameElement } catch {}
+  return document.fullscreenEnabled ? document.documentElement : null
+}
+function fill(ended = () => {}) {
+  const it = holder()
+  if (!it) return false
+  const doc = it.ownerDocument
+  const frame = Object.assign(document.createElement('iframe'), { src: HOME + '/show?inside', title: 'Masterwall', className: 'filling' })
+  const done = () => {
+    if (doc.fullscreenElement === it) return
+    doc.removeEventListener('fullscreenchange', done)
+    frame.remove(); echoes.clear(); ended()
+  }
+  doc.addEventListener('fullscreenchange', done)
+  document.body.append(frame)
+  frame.addEventListener('load', () => frame.contentWindow.focus())
+  // now, while the click still counts
+  it.requestFullscreen().catch(() => { doc.removeEventListener('fullscreenchange', done); frame.remove(); echoes.clear(); ended() })
+  return true
+}

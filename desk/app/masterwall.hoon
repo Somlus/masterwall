@@ -29,7 +29,8 @@
 ::
 ::    THE DISPLAY, /apps/masterwall/show, is only works, one after another,
 ::    filling the screen. It needs only a browser logged in to this ship,
-::    not Starscape.
+::    not Starscape. The card and the page can put it on the whole screen
+::    with one click, in a frame of their own, hence frame-src 'self'.
 ::
 ::    WHO CAN DO WHAT. Web pages are only for the owner, logged in. One
 ::    thing is public: the twenty built-in pictures, at /apps/masterwall/pic/,
@@ -1204,7 +1205,7 @@
       :~  'default-src \'none\'; script-src \'self\'; style-src \'self\'; '
           'connect-src \'self\' https://thumb.wikimedia.org https://www.wikidata.org'
           '; img-src \'self\' https://thumb.wikimedia.org '  origin.state
-          '; frame-ancestors \'self\'; base-uri \'none\'; form-action \'none\''
+          '; frame-src \'self\'; frame-ancestors \'self\'; base-uri \'none\'; form-action \'none\''
       ==
   ==
 --

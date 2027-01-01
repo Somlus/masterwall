@@ -38,6 +38,15 @@ body.page { background: var(--ss-panel) }
 .page details li { margin: 6px 0 }
 .page details li strong { color: var(--ss-ink); font-weight: 500 }
 
+/* the first picture, there at once; and Starscape's spokes, in Next while a picture is
+   on its way (drawn as its style guide draws them, in the page, as this one's rules
+   allow no data: pictures) */
+.at-once { transition: none !important }
+.busy { display: none; flex: none; width: 1em; height: 1em; margin-right: 6px; animation: mw-turn .8s steps(8) infinite }
+.wait > .busy { display: inline-block }
+@keyframes mw-turn { to { transform: rotate(1turn) } }
+@media (prefers-reduced-motion: reduce) { .busy { animation-duration: 2.4s } }
+
 /* the display, put on the whole screen from the card or the page */
 .filling { position: fixed; inset: 0; z-index: 2147483647; width: 100%; height: 100%; border: 0; background: #000 }
 

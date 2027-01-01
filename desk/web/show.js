@@ -7,7 +7,7 @@ const PACES = [[1, 'Every minute'], [5, 'Every 5 minutes'], [15, 'Every 15 minut
 const PACE = 'masterwall-display-pace'
 // where people or things are, and so heads: less may be cut off above and below
 const CLOSE = new Set(['portraits', 'people-and-daily-life', 'religious', 'history-and-legends', 'animals', 'still-life-and-flowers', 'violence', 'nudes-and-erotic-art'])
-let state = null, deck = [], dealt = '', front = $('one'), clock = 0, turn = 0, up = null, telling = 0
+let state = null, deck = [], dealt = '', front = $('one'), clock = 0, up = null, telling = 0, ahead = null, busy = false, spin = 0
 const pace = () => { try { const n = Number(localStorage[PACE]); if (PACES.some(([m]) => m === n)) return n } catch {} return 5 }
 const body = document.body
 
@@ -33,30 +33,62 @@ async function shuffled() {
 // as wide as it has to be to cover the screen, as sharp as the screen is
 const need = w => Math.max(innerWidth, innerHeight * w.shape) * (devicePixelRatio || 1)
 const load = (img, src) => { img.src = src; return img.decode().then(() => true, () => false) }
+// One comes at a time: pressing Next again while one is on its way does nothing more,
+// and its spokes turn if it takes a moment. The next one is always on its way already
 async function step() {
   clearTimeout(clock)
-  if (!state) return
-  const mine = ++turn
+  if (!state || busy) return
   if (document.hidden) { clock = setTimeout(step, pace() * 60000); return }
+  busy = true; waits(true)
   let list
-  try { list = await shuffled() } catch { say('The list of works didn’t load. Trying again in a minute.'); if (mine === turn) clock = setTimeout(step, 60000); return }
-  if (mine !== turn) return
-  for (let tries = 0; tries < 6 && list.length; tries++) {
+  try { list = await shuffled() } catch { busy = false; waits(false); say('The list of works didn’t load. Trying again in a minute.'); clock = setTimeout(step, 60000); return }
+  let shown = false
+  for (let tries = 0; tries < 6 && list.length && !shown; tries++) {
     const w = list.shift(); list.push(w)
     names([w, ...list.slice(0, 3)].map(w => w.id)).then(() => { if (up === w) tell(w) }, () => {})
-    const back = front === $('one') ? $('two') : $('one')
-    // the biggest Wikimedia makes only of a big enough picture
-    let ok = await load(back, picture(w, need(w)))
-    if (!ok && need(w) > 1920) ok = await load(back, picture(w, 1920))
-    if (mine !== turn) return
-    if (!ok) continue
-    back.classList.add('on'); front.classList.remove('on'); front = back; up = w
-    say('')
-    tell(w, true)
-    break
+    const on = ahead?.w === w ? ahead.src : fetched(w, need(w))
+    ahead = null
+    const src = await on
+    if (src && !state.off.includes(w.kind)) shown = await put(w, src)
   }
-  if (up === null) say('Wikimedia doesn’t answer. Trying again in a minute.')
+  busy = false; waits(false)
+  if (!shown && !up) say('Wikimedia doesn’t answer. Trying again in a minute.')
+  warm(list)
   clock = setTimeout(step, up ? pace() * 60000 : 60000)
+}
+const warm = list => { const w = list[0]; if (w && ahead?.w !== w) ahead = { w, src: fetched(w, need(w)) } }
+const waits = on => { clearTimeout(spin); if (on) spin = setTimeout(() => $('next').classList.add('wait'), 150); else $('next').classList.remove('wait') }
+// up, over the one before: fading, or at once
+async function put(w, src, fade = true, fresh = true) {
+  const back = front === $('one') ? $('two') : $('one')
+  for (const img of [front, back]) img.classList.toggle('at-once', !fade)
+  if (!await load(back, src)) return false
+  back.classList.add('on'); front.classList.remove('on'); front = back; up = w
+  say(''); tell(w, fresh)
+  return true
+}
+// At first, a picture this browser has already: the one the card was showing, or the
+// work on the desktop. Then that work as sharp as this screen, and then the others
+async function begin() {
+  const now = state.on && state.now
+  const id = asked.get('id') || (now ? now.id : '')
+  const quick = asked.get('pic') || (now ? (now.live ? now.pic : now.pic + '#fit') : '')
+  const first = { id, kind: now?.id === id ? now.kind : '' }
+  if (!id || !quick || !await put(first, quick, false)) return step()
+  names([id]).then(() => { if (up === first) tell(first) }, () => {})
+  let list = []
+  try { list = await shuffled() } catch {}
+  const w = list.find(w => w.id === id)
+  if (w) { list.splice(list.indexOf(w), 1); list.push(w); if (up === first) up = w }
+  const had = Number(/\/(\d+)px-/.exec(quick)?.[1] || 0)
+  if (w && width(need(w)) > had) {
+    const src = await fetched(w, need(w))
+    if (up !== w) return
+    if (src) await put(w, src, true, false)
+  }
+  if (up !== w && up !== first) return
+  warm(list)
+  clock = setTimeout(step, pace() * 60000)
 }
 // what it is, for a few seconds after it comes
 function tell(w, fresh = false) {
@@ -84,7 +116,8 @@ $('pace').onchange = e => { try { localStorage[PACE] = e.target.value } catch {}
 $('next').onclick = () => step()
 // Put on the whole screen by the card or the page, it's in them, and leaving full
 // screen takes it away. Opened at its own address, it has a button to fill the screen
-const inside = location.search === '?inside' && parent !== window
+const asked = new URLSearchParams(location.search)
+const inside = asked.has('inside') && parent !== window
 const leave = () => { try { parent.holder().ownerDocument.exitFullscreen().catch(() => {}) } catch {} }
 const full = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {})
 if (inside) {
@@ -113,7 +146,8 @@ awake()
 const hear = s => {
   const first = !state, gone = up && s.off.includes(up.kind)
   state = s
-  if (first || gone) step()
+  if (first) begin()
+  else if (gone) step()
 }
 let unhear = null
 try { if (inside) unhear = parent.echo(hear) } catch {}

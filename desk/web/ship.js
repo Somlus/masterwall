@@ -79,6 +79,13 @@ const works = src => listing ??= fetch(src, { credentials: 'same-origin' })
 const WIDTHS = [330, 500, 960, 1280, 1920, 3840]
 const width = px => WIDTHS.find(w => w >= px) || 3840
 const picture = (w, px = 1920) => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/' + w.folder[0] + '/' + w.folder + '/' + w.file + '/' + width(px) + 'px-' + (w.thumb || w.file)
+// A work's picture, downloaded and ready to show: its address, or '' if it won't come.
+// Wikimedia makes the biggest only of a big enough picture, so then one size down
+function fetched(w, px) {
+  const img = new Image()
+  const get = src => { img.src = src; return img.decode().then(() => src, () => '') }
+  return get(picture(w, px)).then(src => src || (width(px) > 1920 ? get(picture(w, 1920)) : ''))
+}
 const source = w => w.live ? 'https://commons.wikimedia.org/wiki/File:' + w.file : w.source
 
 // Names come from Wikidata: the title, who made it, and when. Kept for a while in this
@@ -189,11 +196,13 @@ function holder() {
   try { if (frameElement && frameElement.ownerDocument.fullscreenEnabled) return frameElement } catch {}
   return document.fullscreenEnabled ? document.documentElement : null
 }
-function fill(ended = () => {}) {
+// start: the work to open with, and an address of its picture this browser has
+function fill(ended = () => {}, start = null) {
   const it = holder()
   if (!it) return false
   const doc = it.ownerDocument
-  const frame = Object.assign(document.createElement('iframe'), { src: HOME + '/show?inside', title: 'Masterwall', className: 'filling' })
+  const at = new URLSearchParams({ inside: '', ...(start?.id && start.pic ? { id: start.id, pic: start.pic } : {}) })
+  const frame = Object.assign(document.createElement('iframe'), { src: HOME + '/show?' + at, title: 'Masterwall', className: 'filling' })
   const done = () => {
     if (doc.fullscreenElement === it) return
     doc.removeEventListener('fullscreenchange', done)

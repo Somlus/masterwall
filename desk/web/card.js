@@ -67,7 +67,7 @@ addEventListener('resize', again)
 
 // --- one work after another ---
 const HOLD = 15000 // how long each stays
-let deck = [], dealt = '', up = null, running = false, filling = false, clock = 0, turn = 0, front = $('one')
+let deck = [], dealt = '', up = null, running = false, filling = false, clock = 0, turn = 0, front = $('one'), ahead = null, busy = false, spin = 0
 // the works of the kinds you want, in an order of chance
 async function shuffled() {
   const off = new Set(state.off), key = state.list + [...off].sort()
@@ -79,39 +79,67 @@ async function shuffled() {
 }
 const waiting = () => document.hidden || body.classList.contains('acting')
 // wide enough to cover the card, if the work is a little wider than it is high
-const need = () => Math.max(innerWidth, innerHeight * 1.5) * (devicePixelRatio || 1)
-async function step() {
+const need = () => Math.min(Math.max(innerWidth, innerHeight * 1.5) * (devicePixelRatio || 1), 1920)
+// One comes at a time: Next pressed again while one is on its way does nothing more,
+// and its spokes turn if it takes a moment. The next one is always on its way already
+async function step(pressed = false) {
   clearTimeout(clock)
-  if (!running || !state || waiting()) return
+  if (!running || !state || busy || (!pressed && waiting())) return
   const mine = ++turn
+  busy = true; waits(true)
   let list
-  try { list = await shuffled() } catch { if (mine === turn) clock = setTimeout(step, 60000); return }
-  if (mine !== turn || !running) return
-  for (let tries = 0; tries < 6 && list.length; tries++) {
+  try { list = await shuffled() } catch { if (mine === turn) { busy = false; waits(false); clock = setTimeout(step, 60000) } return }
+  if (mine !== turn) return
+  let shown = false
+  for (let tries = 0; tries < 6 && list.length && !shown; tries++) {
     const w = list.shift(); list.push(w)
     names([w, ...list.slice(0, 4)].map(w => w.id)).then(told, () => {})
+    const on = ahead?.w === w ? ahead.src : fetched(w, need())
+    ahead = null
+    const src = await on
+    if (mine !== turn) return
+    if (!src || state.off.includes(w.kind)) continue
     const back = front === $('one') ? $('two') : $('one')
-    back.src = picture(w, Math.min(need(), 1920))
+    for (const img of [front, back]) img.classList.remove('at-once')
+    back.src = src
     const ok = await back.decode().then(() => true, () => false)
-    if (mine !== turn || !running) return
+    if (mine !== turn) return
     if (!ok) continue
     back.classList.add('on'); front.classList.remove('on'); front = back; up = w
     told()
-    break
+    shown = true
   }
+  busy = false; waits(false)
+  warm(list)
   if (!waiting()) clock = setTimeout(step, HOLD)
 }
+const warm = list => { const w = list[0]; if (w && ahead?.w !== w) ahead = { w, src: fetched(w, need()) } }
+const waits = on => { clearTimeout(spin); if (on) spin = setTimeout(() => $('skip').classList.add('wait'), 150); else $('skip').classList.remove('wait') }
 function slides() {
   if (running || !state) return
   running = true
+  if (!up && opening()) return
   step()
 }
+// At first, the work on your desktop: Starscape has its picture already, so it's there
+// at once
+function opening() {
+  const w = state.on && state.now
+  if (!w) return false
+  front.classList.add('at-once')
+  front.src = w.live ? w.pic : w.pic + '#fit'
+  front.classList.add('on'); up = w
+  told()
+  shuffled().then(warm, () => {})
+  if (!waiting()) clock = setTimeout(step, HOLD)
+  return true
+}
 function still() {
-  running = false; clearTimeout(clock); turn++
+  running = false; busy = false; waits(false); clearTimeout(clock); turn++
 }
 // what's up, with its names once Wikidata has said them
 function told() {
-  const n = up && known.get(up.id), here = state && state.on && state.now?.id === up?.id
+  const n = up && (known.get(up.id) ?? (!up.live ? up : null)), here = state && state.on && state.now?.id === up?.id
   $('named').textContent = n ? n.title : ''
   $('by').textContent = n ? byline(n) : ''
   front.alt = n ? n.title + (n.artist ? ', ' + n.artist : '') : ''
@@ -123,12 +151,12 @@ $('desk').onclick = () => {
   $('desk').disabled = true
   change({ set: up.id }).catch(() => { $('desk').textContent = 'Try again'; $('desk').disabled = false })
 }
-$('skip').onclick = () => { running && step() }
+$('skip').onclick = () => { running && step(true) }
 // the display, on the whole screen. Where the browser won't, it opens in a window
 $('full').hidden = !holder()
 $('open').hidden = !!holder()
 $('full').onclick = () => {
-  if (!fill(() => { filling = false; again() })) return
+  if (!fill(() => { filling = false; again() }, up && { id: up.id, pic: front.currentSrc || front.src })) return
   filling = true; still(); show(false)
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && running) step() })

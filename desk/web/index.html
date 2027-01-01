@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Masterwall</title>
+<link rel="card" href="/apps/masterwall/card">
+<link rel="settings" href="/apps/masterwall" title="Masterwall">
+<link rel="stylesheet" href="/apps/masterwall/style.css">
+</head>
+<body class="page">
+<main>
+<h1>Masterwall</h1>
+<p class="lead">Works of art as your Starscape desktop background, changing by themselves.</p>
+<p id="note" role="status" hidden></p>
+<section id="going" hidden aria-labelledby="state">
+  <h2 id="state" role="status"></h2>
+  <progress id="bar" aria-labelledby="state"></progress>
+  <p id="numbers"></p>
+  <p id="more"></p>
+  <p class="row left" id="does"><button id="pause"></button><button id="stop">Stop, and keep these</button><button id="over" hidden>Start again in the new bucket</button></p>
+  <div id="missed" hidden><p id="which"></p><p class="row left"><button id="retry">Try these again</button></p></div>
+  <p class="hint" id="open"></p>
+</section>
+<section id="top" hidden>
+  <div class="row"><span id="said"></span><button id="switch" class="main"></button></div>
+  <div id="before" hidden><p class="hint">Masterwall still has the background that was there before you started it.</p><p class="row left"><button id="back">Put back what I had before</button><button id="leave">Leave it as it is</button></p></div>
+  <figure id="current" hidden>
+    <img id="pic" alt="">
+    <figcaption><strong id="title"></strong><span id="by"></span><small id="was"></small><em id="ask"></em><small id="from"></small></figcaption>
+  </figure>
+  <div id="acts" class="row" hidden><button id="next">Next picture</button><button id="keep"></button></div>
+</section>
+<section id="sets" hidden>
+  <h2>Settings</h2>
+  <label class="row">Change the picture every
+    <select id="minutes"></select></label>
+  <label class="row">Layout
+    <select id="look">
+      <option value="fit">Full screen when it fits</option>
+      <option value="dark">Always a dark mat</option>
+      <option value="sand">Always a sand mat</option>
+    </select></label>
+  <label class="row">Show the caption
+    <input type="checkbox" id="caption" aria-describedby="about-caption"></label>
+  <p id="about-caption" class="hint"></p>
+  <p id="corner" class="row left" hidden><button id="move">Move it to the lower left</button></p>
+  <label class="row">Show a question about the work
+    <input type="checkbox" id="question" aria-describedby="about-question"></label>
+  <p id="about-question" class="hint">Some of the works have one, to look at the picture with. It appears under the title here, and in the caption on your desktop if that is two squares high.</p>
+</section>
+<section id="store" hidden>
+  <h2 id="link"></h2>
+  <p id="linked"></p>
+  <div id="ways"></div>
+  <button id="again">Check again</button>
+  <div id="copying" hidden>
+    <p id="now"></p>
+    <div id="unused" hidden><p id="spare"></p><p class="row left"><button id="free"></button><button id="hold">Keep the files</button></p></div>
+    <h3>How many</h3>
+    <div class="row"><label>Keep <input type="number" id="much" min="0" inputmode="numeric"> <select id="unit" aria-label="Count in"><option value="works">pictures</option><option value="bytes">MB</option></select></label><output id="about"></output></div>
+    <input type="range" id="slide" min="0" aria-label="How many">
+    <h3>Which kinds</h3>
+    <p class="hint">Each kind gets a share of the pictures. A kind at the far left gets none. The number is how many you’d have.</p>
+    <div id="shares"></div>
+    <p class="row left"><button id="even">Make all equal</button> <small>The last two stay as you set them.</small></p>
+    <p class="row"><span id="plan"></span><button id="apply" class="main"></button></p>
+    <div id="big" role="alert" hidden><p id="warn"></p><p class="row left"><button id="yes" class="main"></button><button id="nope">Not now</button></p></div>
+    <p class="hint">Masterwall can’t see how much room your storage has, so check that if you choose a lot. If the storage goes offline, a built-in work takes over as soon as this page or a caption on an open desktop notices, which takes up to five minutes. With neither open, the background can stay plain until the storage is back.</p>
+    <p class="hint" id="public"></p>
+    <details id="stored"><summary>The downloaded pictures</summary><ul id="files"></ul></details>
+    <p class="row left"><button id="none"></button></p>
+  </div>
+</section>
+<section id="help" hidden>
+  <h2>The caption</h2>
+  <p>Point at the caption on your desktop, or tap it, and the buttons appear. You can drag it anywhere, and drag its corner to change its size. With the question on, make it two squares high.</p>
+  <p>On a phone, press and hold Masterwall’s icon on Starscape’s home screen and choose <em>Make bigger</em>.</p>
+  <h2>Before you remove the app</h2>
+  <p>Switch it off here first. That puts your own background back. If you downloaded pictures, delete those first too, and keep this page open until they’re gone: otherwise they stay in your storage. An app can’t do anything once it has been removed. Then right-click its icon in Starscape and choose <em>Uninstall</em>.</p>
+  <p>Masterwall works with <a href="https://github.com/GlueWear/starscape" target="_blank" rel="noopener noreferrer">Starscape</a>, by GlueWear.</p>
+  <details><summary>The built-in works, and where they come from</summary><ul id="works"></ul></details>
+</section>
+</main>
+<script src="/session.js"></script>
+<script src="/apps/masterwall/ship.js"></script>
+<script src="/apps/masterwall/plan.js"></script>
+<script src="/apps/masterwall/wrap.js"></script>
+<script src="/apps/masterwall/words.js"></script>
+<script src="/apps/masterwall/bucket.js"></script>
+<script src="/apps/masterwall/page.js"></script>
+</body>
+</html>

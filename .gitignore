@@ -1,0 +1,23 @@
+# practice ships and tests never belong here
+/test/
+ships/
+.urb/
+*.pill
+*.jam
+# keys and codes
+.env
+.code*
+*.key
+*.pem
+# leftovers
+*.log
+*.sock
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+# made by tools/ on the way
+/tools/big/
+/tools/t/
+/tools/meta.json
+/tools/credits.md

@@ -2,15 +2,21 @@
 
 ## 0.3.0
 
-- **The works load straight from Wikimedia**, in your browser, when they're needed. All 4,387 can be shown without storage, and nothing is copied. Their titles, artists and dates come from Wikidata: in English where it has them, otherwise as it gives them, often in the work's own language. 0.2.0's own English titles and translations are no longer used.
-- **Storage is no longer used.** Pictures you downloaded with 0.2.0 stay in your bucket, and this version can't delete them: see *If you downloaded pictures with 0.2.0* in the README. Your settings, your card and your original background are kept. The kinds start afresh, all on but *Violence* and *Nudes and erotic art*.
-- The kinds are switches: each on or off. One stays on at least.
-- No more mats: a work always fills the screen.
+Most of this version is by GlueWear, who makes Starscape.
+
+- **It works without any setup.** The works load straight from Wikimedia, in your browser, when they're needed. All 4,386 can be shown without storage.
+- **Everything else is under *Advanced***, closed until you open it: the sliders, downloading pictures to your own storage, and the mats. Opening it tries whether your storage really works, and says what to do if it doesn't.
+- **If you downloaded pictures with 0.2.0**, they stay, with your sliders and your mat, and *Advanced* is on. If you didn't, you get the simple settings. Your card and your original background are kept either way.
+- If your storage stops working, the works come straight from Wikimedia until it's back, instead of only the twenty built-in ones.
+- In the simple settings, the kinds are switches: each on or off. One stays on at least. *Violence* and *Nudes and erotic art* stay off until you switch them on.
 - *Change the picture: Never* keeps the work that's up.
-- The card, made two squares by two or bigger, shows other works one after another, with *Make it my desktop*, *Next* and *Full screen*. It starts with the work on your desktop, and keeps the next one loaded; while that's still on its way, *Next* shows Starscape's spokes.
+- The card, made two squares by two or bigger, shows other works one after another, with *Make it my desktop*, *Next* and *Full screen*.
+- The card links to Wikipedia: to the article about the work, or else about the artist.
 - The display, at `/apps/masterwall/show`: only the works, filling the screen, at a pace each browser chooses. One click from the card or the settings page puts it on the whole screen, also inside Starscape.
 - The display link, for a screen that isn't logged in to your ship, such as a TV: it shows the works and nothing else. *New link* stops the old one.
-- The settings page uses Starscape's look, in light and dark.
+- The settings page uses Starscape's look, in light and dark, and links to the source code. A new icon.
+- Corrected: the dates of Klimt's *Water Serpents II*, Copley's *Colonel William Fitch and His Sisters* and Caravaggio's *Basket of Fruit*; *Giovanni Borgherini and His Tutor* is now attributed to Giorgione. Ravi Varma's *Shakuntala Writing a Letter* is out: every free picture of it is of a later print with the publisher's text on it.
+- *Stop* while a picture is on its way no longer leaves that one uncounted.
 - The question about a work is gone: only six of the twenty built-in works had one.
 
 ## 0.2.0

@@ -1,5 +1,5 @@
 // The app's one connection to its own agent, on this ship, and what the page and the
-// card both need: the list of works, their pictures at Wikimedia, and their names.
+// card both need: the list of works, with their names, and their pictures at Wikimedia.
 'use strict'
 const HOME = '/apps/masterwall'
 const channel = '/~/channel/' + Date.now() + '-' + Math.random().toString(16).slice(2)
@@ -55,7 +55,7 @@ function echo(f) { echoes.add(f); if (lastHeard) f(lastHeard); return () => echo
 let minded = false, stopped = false
 addEventListener('securitypolicyviolation', () => { stopped = true })
 function mind(s) {
-  if (!s.on || !s.now || s.now.live) return
+  if (!s.on || !s.now || s.now.live || s.now.stored) return
   const here = location.origin, mine = () => change({ here: true }).catch(() => {})
   if (location.protocol === 'https:') { if (!s.address.startsWith('https:')) mine(); return }
   if (minded) return
@@ -67,16 +67,26 @@ function mind(s) {
 }
 
 // --- the works ---
-// The list: a line for each work, its Wikidata number, kind, whether it suits a desktop,
-// its shape, and where its picture is. See /tools/slim.mjs
+// The list: each work with its names, its kind, its shape, and where its picture is. It's
+// a script, packed small. See /tools/list.mjs
 let listing = null
-const works = src => listing ??= fetch(src, { credentials: 'same-origin' })
-  .then(r => { if (!r.ok) throw new Error(); return r.text() })
-  .then(text => text.split('\n').filter(Boolean).map(line => {
-    const [id, kind, fits, shape, folder, file, thumb = ''] = line.split('\t')
-    return { id, kind, fits: fits === 'y', shape: Number(shape) / 1000, folder, file, thumb, live: true }
-  }))
-  .catch(() => { listing = null; throw new Error('The list of works didn’t load.') })
+const works = src => listing ??= new Promise((yes, no) => {
+  const el = Object.assign(document.createElement('script'), { src })
+  el.onload = () => yes(WORKS.map(w => Object.assign(w, { kind: w.type, shape: w.w / w.h, live: true })))
+  el.onerror = () => { listing = null; el.remove(); no(new Error('The list of works didn’t load.')) }
+  document.head.append(el)
+})
+// those of the kinds you want, in an order of chance. In Advanced, the higher a kind's
+// slider, the more of it comes early
+async function dealt(s, suits = all => all) {
+  const off = new Set(s.off)
+  const all = suits((await works(s.list)).filter(w => !w.out && !off.has(w.kind)))
+  const many = new Map()
+  for (const w of all) many.set(w.kind, (many.get(w.kind) ?? 0) + 1)
+  const weight = w => s.shares ? Math.max(s.shares[w.kind] ?? 0, 1) / many.get(w.kind) : 1
+  return all.map(w => [Math.log(Math.random()) / weight(w), w]).sort((a, b) => b[0] - a[0]).map(([, w]) => w)
+}
+const hand = s => s.list + [...s.off].sort() + JSON.stringify(s.shares)
 // Wikimedia makes pictures in these widths only. 3840 only of a picture that big
 const WIDTHS = [330, 500, 960, 1280, 1920, 3840]
 const width = px => WIDTHS.find(w => w >= px) || 3840
@@ -90,55 +100,31 @@ function fetched(w, px) {
 }
 const source = w => w.live ? 'https://commons.wikimedia.org/wiki/File:' + w.file : w.source
 
-// Names come from Wikidata: the title, who made it, and when. Kept for a while in this
-// browser, so a work seen again needn't be asked for
-const NAMES = 'masterwall-names', known = new Map()
-try { for (const [id, n] of Object.entries(JSON.parse(localStorage[NAMES] || '{}'))) known.set(id, n) } catch {}
-const keep = () => { try { localStorage[NAMES] = JSON.stringify(Object.fromEntries([...known].slice(-400))) } catch {} }
-const wikidata = async (ids, claims = true) => {
-  const res = await fetch('https://www.wikidata.org/w/api.php?' + new URLSearchParams({ action: 'wbgetentities', ids: ids.join('|'),
-    props: claims ? 'labels|claims' : 'labels', languages: 'en|mul', languagefallback: '1', format: 'json', origin: '*' }),
-    { credentials: 'omit', referrerPolicy: 'no-referrer' })
-  if (!res.ok) throw new Error()
-  return (await res.json()).entities || {}
+const year = y => y == null ? '' : y < 0 ? -y + ' BC' : String(y)
+// a work with its names, from the list. Without the list, its title is empty
+async function named(w, list) {
+  if (!w || !/^Q\d+$/.test(w.id)) return w
+  const n = await works(list).then(all => all.find(n => n.id === w.id), () => null)
+  return Object.assign(w, { title: n?.title ?? '', artist: n?.artist ?? '', year: n?.year ?? null, shape: n?.shape, original: n?.original, ours: n?.ours,
+    article: n?.article ?? '', about: n?.about ?? '', source: n ? source(n) : '' })
 }
-const label = e => e?.labels?.en?.value || e?.labels?.mul?.value || ''
-const ORD = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th')
-function when(claims) {
-  const c = (claims?.P571 || []).find(c => c.rank === 'preferred') || claims?.P571?.[0]
-  const v = c?.mainsnak?.datavalue?.value, m = v && /^([+-])(\d+)-/.exec(v.time)
-  if (!m) return ''
-  const y = Number(m[2]), bc = m[1] === '-' ? ' BC' : ''
-  const about = (c.qualifiers?.P1480 || []).some(q => q.datavalue?.value?.id === 'Q5727902') ? 'about ' : ''
-  const at = v.precision >= 9 ? String(y) : v.precision === 8 ? Math.floor(y / 10) * 10 + 's' : v.precision === 7 ? ORD(Math.floor((y - 1) / 100) + 1) + ' century' : ''
-  return at && about + at + bc
+// The article in Wikipedia about the work, or else about who made it. Nothing asks
+// Wikipedia for anything until you press it
+function article(el, w) {
+  const name = w && (w.article || w.about)
+  el.hidden = !name
+  if (!name) return el.removeAttribute('href')
+  el.href = 'https://en.wikipedia.org/wiki/' + encodeURIComponent(name.replace(/ /g, '_'))
+  el.target = '_blank'; el.rel = 'noopener noreferrer'
+  el.textContent = w.article ? 'Wikipedia: work' : 'Wikipedia: artist'
+  el.title = name + ', in a new tab'
 }
-const UNKNOWN = new Set(['Q4233718', 'Q3204778']) // anonymous, unknown
-async function names(ids) {
-  const want = [...new Set(ids)].filter(id => /^Q\d+$/.test(id) && !known.has(id))
-  for (let i = 0; i < want.length; i += 50) {
-    const all = await wikidata(want.slice(i, i + 50)), who = new Map()
-    for (const e of Object.values(all)) for (const c of e.claims?.P170 || []) { const id = c.mainsnak?.datavalue?.value?.id; if (id && !UNKNOWN.has(id)) who.set(id, '') }
-    for (let j = 0, ask = [...who.keys()]; j < ask.length; j += 50) for (const [id, e] of Object.entries(await wikidata(ask.slice(j, j + 50), false))) who.set(id, label(e))
-    for (const [id, e] of Object.entries(all)) {
-      if (e.missing !== undefined) continue
-      const by = (e.claims?.P170 || []).map(c => who.get(c.mainsnak?.datavalue?.value?.id)).filter(Boolean)
-      const title = label(e) || e.claims?.P1476?.[0]?.mainsnak?.datavalue?.value?.text || 'Untitled'
-      known.set(id, { title, artist: by.length ? by.join(' and ') : 'Unknown artist', year: when(e.claims) })
-    }
-  }
-  if (want.length) keep()
-  return known
-}
-// a work in the list, with its names if they're to be had. Without, its title is empty
-async function named(w) {
-  if (!w?.live) return w
-  const n = await names([w.id]).then(k => k.get(w.id), () => null)
-  return Object.assign(w, n || { title: '', artist: '', year: '' }, { source: source(w) })
-}
+// a picture that's an address in the status: ours and stored ones have a mat
+const face = (w, s) => w.live ? w.pic : w.pic + '#' + s.look
 
 // Is Wikimedia really loading? If not, the ship is told, and shows one of the built-in
-// works until this or another browser says that it loads again.
+// works until this or another browser says that it loads again. In Advanced the same
+// goes for the storage: then the works come from Wikimedia instead.
 const browser = (() => { try { return localStorage['masterwall-browser'] ||= Math.random().toString(36).slice(2, 12) } catch { return Math.random().toString(36).slice(2, 12) } })()
 const loads = (url, wait = 12000) => new Promise(yes => {
   const i = new Image(), t = setTimeout(() => { i.src = ''; yes(false) }, wait)
@@ -146,23 +132,29 @@ const loads = (url, wait = 12000) => new Promise(yes => {
   i.onerror = () => { clearTimeout(t); yes(false) }
   i.referrerPolicy = 'no-referrer'; i.src = url
 })
-let tending = '', timer = 0, look = () => {}
-function tend(s) {
-  const url = s.away ? s.trial : s.on && s.now?.live ? picture(s.now, 330) : ''
-  measure(s)
-  if (tending === s.away + (url || '')) return
-  const mine = tending = s.away + (url || ''); clearTimeout(timer); look = () => {}
-  if (!url) return
-  look = async () => {
-    clearTimeout(timer)
-    const ok = await loads(url + (s.away ? '?' + Date.now() : ''))
-    if (tending !== mine) return
-    if (ok === s.away && navigator.onLine !== false) change({ away: !ok, by: browser }).catch(() => {})
-    timer = setTimeout(look, s.away ? 60000 : 300000)
+function watch(what) {
+  let tending = '', timer = 0, look = () => {}
+  addEventListener('online', () => look())
+  return (bad, url) => {
+    if (tending === bad + (url || '')) return
+    const mine = tending = bad + (url || ''); clearTimeout(timer); look = () => {}
+    if (!url) return
+    look = async () => {
+      clearTimeout(timer)
+      const ok = await loads(url + (bad ? '?' + Date.now() : ''))
+      if (tending !== mine) return
+      if (ok === bad && navigator.onLine !== false) change({ [what]: !ok, by: browser }).catch(() => {})
+      timer = setTimeout(look, bad ? 60000 : 300000)
+    }
+    look()
   }
-  look()
 }
-addEventListener('online', () => look())
+const wikimedia = watch('away'), storage = watch('lost')
+function tend(s) {
+  measure(s)
+  wikimedia(s.away, s.away ? s.trial : s.on && s.now?.live ? picture(s.now, 330) : '')
+  storage(s.lost, s.lost ? s.spare : s.on && s.now?.stored ? s.now.pic : '')
+}
 // Starscape draws the names on your desktop dark on a light picture and light on a dark
 // one. The ship can't look at a picture, so the first browser to show one does
 const measured = new Set()
@@ -186,7 +178,8 @@ function measure(s) {
 addEventListener('pagehide', () => { if (joined) fetch(channel, { method: 'PUT', keepalive: true, credentials: 'same-origin',
   headers: { 'content-type': 'application/json' }, body: JSON.stringify([{ id: ++count, action: 'delete' }]) }).catch(() => {}) })
 const $ = id => document.getElementById(id)
-const byline = w => [w.artist, w.year].filter(Boolean).join(', ')
+const byline = w => [w.artist, year(w.year)].filter(Boolean).join(', ')
+const script = src => new Promise((yes, no) => document.head.append(Object.assign(document.createElement('script'), { src, onload: yes, onerror: () => no(new Error('Part of this page didn’t load. Reload it.')) })))
 
 // --- the display, filling the screen ---
 // From a click on the card or the page. In Starscape, this page runs in a box of

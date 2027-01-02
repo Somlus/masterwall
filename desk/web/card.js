@@ -20,10 +20,12 @@ function draw() {
   body.classList.toggle('high', innerHeight > 120)
   $('title').textContent = w ? w.title : 'Masterwall'
   $('artist').textContent = w ? w.artist : !state ? '' : !state.starscape ? 'Needs Starscape on this ship.' : 'Switched off. Click to open it.'
-  $('year').textContent = w ? w.year : ''
-  $('from').textContent = w && !w.live ? w.credit : ''
+  $('year').textContent = w ? year(w.year) : ''
+  $('from').textContent = w && w.credit || ''
+  article($('wiki'), w)
   if (w) {
-    $('keep').textContent = state.keep ? 'Resume changing' : 'Keep this picture'
+    $('keep').textContent = state.keep ? 'Resume' : 'Keep'
+    $('keep').title = state.keep ? 'Resume changing' : 'Keep this picture'
     body.classList.toggle('light', w.over === 'light')
   }
   told()
@@ -32,7 +34,7 @@ function draw() {
   if (!w || !out) return
   const at = window.frameElement.getBoundingClientRect()
   Object.assign($('glass').style, { left: -at.left + 'px', top: -at.top + 'px', width: out.innerWidth + 'px', height: out.innerHeight + 'px',
-    backgroundImage: 'url("' + (w.live ? w.pic : w.pic + '#fit') + '")' })
+    backgroundImage: 'url("' + face(w, state) + '")' })
 }
 // One calm size for every title. It gets smaller only if a long title needs it, and
 // artist and year then share a line. The buttons take the place of those lines; where
@@ -40,14 +42,14 @@ function draw() {
 let fitted = ''
 function fit() {
   const words = $('words'), title = $('title'), who = $('who'), high = innerHeight > 120, small = innerWidth < 200
-  const key = [innerWidth, innerHeight, words.textContent, $('keep').textContent, body.className.replace(/ ?(acting|touch|light|line|only|cut|over)\b/g, '')].join('|')
+  const key = [innerWidth, innerHeight, words.textContent, $('keep').textContent, $('wiki').textContent, body.className.replace(/ ?(acting|touch|light|line|only|cut|over)\b/g, '')].join('|')
   if (key === fitted) return
   fitted = key
   const coarse = matchMedia('(pointer: coarse)').matches
   const tries = [17.5, 17, 16.5, 16, 15.5, 15, 14.5, 14].flatMap(size => [[size, false], [size, true], ...(coarse || size < 16 ? [[size, false, 0, true], [size, true, 0, true]] : [])])
   // too long even then: a title that ends in …, and last, the title alone
   const shorter = [4, 3, 2, 1].map(lines => [14, true, lines, true])
-  const below = () => { const next = [$('ask'), $('from')].find(el => el.offsetHeight); return next ? next.offsetTop : innerHeight - 2 }
+  const below = () => { const next = [$('from')].find(el => el.offsetHeight); return next ? next.offsetTop : innerHeight - 2 }
   const fits = ([size, line, lines, over]) => {
     body.classList.toggle('cut', !!lines); body.style.setProperty('--lines', lines || 9)
     body.classList.toggle('line', line); body.classList.toggle('over', !!over)
@@ -67,14 +69,12 @@ addEventListener('resize', again)
 
 // --- one work after another ---
 const HOLD = 15000 // how long each stays
-let deck = [], dealt = '', up = null, running = false, filling = false, clock = 0, turn = 0, front = $('one'), ahead = null, busy = false, spin = 0
-// the works of the kinds you want, in an order of chance
+let deck = [], key = '', up = null, running = false, filling = false, clock = 0, turn = 0, front = $('one'), ahead = null, busy = false, spin = 0
 async function shuffled() {
-  const off = new Set(state.off), key = state.list + [...off].sort()
-  if (key === dealt && deck.length) return deck
-  const all = (await works(state.list)).filter(w => !off.has(w.kind))
-  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]] }
-  dealt = key; deck = all
+  const now = hand(state)
+  if (now === key && deck.length) return deck
+  const all = await dealt(state)
+  key = now; deck = all
   return deck
 }
 const waiting = () => document.hidden || body.classList.contains('acting')
@@ -93,7 +93,6 @@ async function step(pressed = false) {
   let shown = false
   for (let tries = 0; tries < 6 && list.length && !shown; tries++) {
     const w = list.shift(); list.push(w)
-    names([w, ...list.slice(0, 4)].map(w => w.id)).then(told, () => {})
     const on = ahead?.w === w ? ahead.src : fetched(w, need())
     ahead = null
     const src = await on
@@ -127,7 +126,7 @@ function opening() {
   const w = state.on && state.now
   if (!w) return false
   front.classList.add('at-once')
-  front.src = w.live ? w.pic : w.pic + '#fit'
+  front.src = face(w, state)
   front.classList.add('on'); up = w
   told()
   shuffled().then(warm, () => {})
@@ -137,11 +136,12 @@ function opening() {
 function still() {
   running = false; busy = false; waits(false); clearTimeout(clock); turn++
 }
-// what's up, with its names once Wikidata has said them
+// what's up, with its names
 function told() {
-  const n = up && (known.get(up.id) ?? (!up.live ? up : null)), here = state && state.on && state.now?.id === up?.id
-  $('named').textContent = n ? n.title : ''
-  $('by').textContent = n ? byline(n) : ''
+  const n = up?.title ? up : null, here = state && state.on && state.now?.id === up?.id
+  $('named').textContent = $('named').title = n ? n.title : ''
+  $('by').textContent = $('by').title = n ? byline(n) : ''
+  article($('read'), n)
   front.alt = n ? n.title + (n.artist ? ', ' + n.artist : '') : ''
   $('desk').textContent = here ? 'On your desktop' : 'Make it my desktop'
   $('desk').disabled = !up || here
@@ -194,6 +194,14 @@ if (out) {
 for (const [on, what, then] of heard) on.addEventListener(what, then, true)
 $('next').onclick = () => change({ next: true }).catch(() => {})
 $('keep').onclick = () => change({ keep: !state.keep }).catch(() => {})
+// In Advanced, pictures on their way to the storage come on here too, while this desktop
+// is open on a computer. The ship lets one page at a time do it
+let copier = null
+async function copy(s) {
+  if (!s.copy || matchMedia('(pointer: coarse)').matches || navigator.connection?.saveData) return
+  copier ??= (async () => { await works(s.list); for (const f of ['plan', 'wrap', 'bucket']) await script(HOME + '/' + f + '.js'); return Bucket.make({ home: HOME, works: WORKS, hear: () => {}, turnaround: 60000 }) })()
+  try { (await copier).go() } catch { copier = null }
+}
 let newest = null
-listen(async s => { newest = s; await named(s.now); if (newest === s) { state = s; draw() } }, () => {})
+listen(async s => { newest = s; copy(s); await named(s.now, s.list); if (newest === s) { state = s; draw() } }, () => {})
 draw()

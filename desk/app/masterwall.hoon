@@ -10,12 +10,24 @@
 ::
 ::    WHERE PICTURES COME FROM. Wikimedia Commons. The list has each work's
 ::    Wikidata number, its kind and where its picture is; the browser loads
-::    the picture from there, and asks Wikidata for the title and artist.
-::    Nothing is copied. Twenty works come with the app (/lib/works), for
-::    when Wikimedia can't be reached.
+::    the picture from there. Nothing is copied. The titles are in a second
+::    list, /web/works.gz, which only the pages read. Twenty works come with
+::    the app (/lib/works), for when Wikimedia can't be reached.
 ::
 ::    IF WIKIMEDIA DOESN'T ANSWER, an open page or caption says so, and one of
 ::    the twenty stands in (.away) until the pictures load again.
+::
+::    ADVANCED (.deep) is off until you switch it on. With it, each kind has
+::    a slider instead of a switch, and pictures can be copied into the
+::    ship's own S3 storage; the open page does the copying, and /lib/bucket
+::    signs its requests with the key in %storage, which it reads and never
+::    changes. Once any are stored, those are shown. A stored q123.svg and
+::    Q123 in the list are the same work. So whenever a file can't be used,
+::    the same work comes from Wikimedia instead: see +real. That's so while
+::    the storage doesn't load (.lost), isn't connected, or Advanced is off.
+::
+::    .off, the kinds left out, holds in both. In Advanced it follows the
+::    sliders, and switching Advanced on sets the sliders by it.
 ::
 ::    THE CARD is this app's card on the Starscape desktop. Which cards are
 ::    there, and where, is in two more entries of that bucket: %desk, a list
@@ -24,8 +36,8 @@
 ::    first start. Every other item stays just as it's written. Phones have
 ::    their own bucket, %phone, which we leave alone.
 ::
-::    It reads and writes those four entries, and touches nothing else outside
-::    this desk.
+::    It reads %storage, reads and writes those four entries, and touches
+::    nothing else outside this desk.
 ::
 ::    THE DISPLAY, /apps/masterwall/show, is only works, one after another,
 ::    filling the screen. It needs only a browser logged in to this ship,
@@ -66,6 +78,15 @@
 ::      {"relink": true}                 a new display link. The old one
 ::                                       stops
 ::      {"away": true, "by": "k3f9"}     Wikimedia doesn't load, or does
+::      {"deep": true}                   Advanced on, or off. Off deletes
+::                                       nothing
+::      {"lost": true, "by": "k3f9"}     the storage doesn't load, or does
+::      {"look": "fit"}                  fit, dark or sand: the mat around
+::                                       stored and built-in pictures
+::      {"shares": {"landscapes": 50}}   the sliders, 0 to 100, of every kind
+::      {"op": "put", ...}               the storage: see +do in /lib/bucket
+::
+::    The last four are for Advanced only.
 ::
 ::    "on", "set" and "caption" can have "bare": true with them: that
 ::    browser has no desktop which the ship hasn't got. See +put-caption
@@ -73,7 +94,7 @@
 ::    Built-in pictures load from the address such a request came from, which
 ::    is always this ship's. No change can name another.
 ::
-/+  default-agent, server, works
+/+  default-agent, server, works, bucket
 /*  page    %html  /web/index/html
 /*  tile    %html  /web/card/html
 /*  page-js  %js   /web/page/js
@@ -82,7 +103,12 @@
 /*  display     %html  /web/show/html
 /*  display-js  %js   /web/show/js
 /*  style   %css   /web/style/css
+/*  bucket-js  %js  /web/bucket/js
+/*  plan-js    %js  /web/plan/js
+/*  wrap-js    %js  /web/wrap/js
+/*  words-js   %js  /web/words/js
 /*  works-txt  %txt  /web/works/txt
+/*  works-gz   %gz   /web/works/gz
 |%
 +$  card  card:agent:gall
 +$  look  ?(%fit %dark %sand)
@@ -128,8 +154,7 @@
 ::  away: Wikimedia isn't loading, says the browser .by; .stand is on show
 ::
 +$  away  [since=@da by=@ta stand=@ta]
-::  0.2.0 kept pictures in the ship's own storage, in .store. Only what it
-::  says of the one that was up is kept
+::  here .away was about the storage, as 0.2.0 had nothing at Wikimedia
 ::
 +$  state-2
   $:  %2
@@ -146,7 +171,7 @@
       was=(unit was)
       token=@t
       away=(unit away)
-      store=*
+      =store:bucket
   ==
 ::  now: a work in the list, by its Wikidata number, or one of the twenty
 ::  off: the kinds left out
@@ -188,7 +213,34 @@
       light=(map @ta ?)
       link=@t
   ==
-+$  versioned-state  $%(state-0 state-1 state-2 state-3 state-4)
+::  now: also a stored file, q123.svg
+::  deep: Advanced is on. The rest here is only for that
+::  lost: the storage isn't loading, says the browser .by
+::
++$  lost  [since=@da by=@ta]
++$  state-5
+  $:  %5
+      on=?
+      =why
+      every=@dr
+      keep=?
+      now=(unit @ta)
+      seen=(set @ta)
+      next=(unit @da)
+      origin=@t
+      was=(unit was)
+      token=@t
+      away=(unit away)
+      off=(set @ta)
+      light=(map @ta ?)
+      link=@t
+      deep=?
+      =look
+      lost=(unit lost)
+      =store:bucket
+  ==
++$  versioned-state
+  $%(state-0 state-1 state-2 state-3 state-4 state-5)
 ::  row: one work in the list. See /tools/slim.mjs
 ::
 +$  row  [id=@ta kind=@ta fits=? folder=@t file=@t thumb=@t]
@@ -279,9 +331,28 @@
 ::
 ++  shut  (silt `(list @ta)`~[%violence %nudes-and-erotic-art])
 ++  start-state
-  ^-  state-4
-  [%4 | %new ~m30 | ~ ~ ~ '' ~ '' ~ shut ~ '']
-::  0.2.0 kept a downloaded work as a file, q123.svg: it's Q123 in the list
+  ^-  state-5
+  [%5 | %new ~m30 | ~ ~ ~ '' ~ '' ~ shut ~ '' | %fit ~ new-store:bucket]
+::  the kinds of art you'd left out before they had sliders
+::
+++  old-kinds
+  |=  skip=(set @tas)
+  ^-  (map @ta @ud)
+  ?:  =(~ skip)  ~
+  =/  off
+    |=(ids=(list @tas) (lien ids |=(id=@tas (~(has in skip) id))))
+  %-  ~(gas by *(map @ta @ud))
+  %+  turn
+    ^-  (list [@ta (list @tas)])
+    :~  [%landscapes ~[%land]]               [%sea-and-boats ~[%land]]
+        [%winter-scenes ~[%land]]            [%people-and-daily-life ~[%people]]
+        [%portraits ~[%people]]              [%history-and-legends ~[%people]]
+        [%towns-and-buildings ~[%town]]      [%animals ~[%nature]]
+        [%still-life-and-flowers ~[%nature]]  [%religious ~[%belief]]
+        [%asian-and-middle-eastern ~[%asia]]
+    ==
+  |=([id=@ta ids=(list @tas)] [id ?:((off ids) 0 50)])
+::  a stored file, q123.svg, is the work Q123 in the list
 ::
 ++  from-file
   |=  id=@ta
@@ -302,16 +373,14 @@
   ^-  @t
   (crip ((x-co:co 32) (end [3 16] (shas %link eny))))
 --
-=/  state=state-4  start-state
+=/  state=state-5  start-state
 =/  catalogue=(list row)  (read-works works-txt)
 =/  by-id=(map @ta row)
   (malt (turn catalogue |=(=row [id.row row])))
 =/  kinds=(set @ta)  (silt (turn catalogue |=(=row kind.row)))
-::  the list as the pages get it, and a tag that changes when it does, so a
-::  browser may keep it
+::  changes when the pages' list does, so a browser may keep the list
 ::
-=/  list-text=@t  (of-wain:format works-txt)
-=/  works-tag=@t  (scot %uv (mug list-text))
+=/  works-tag=@t  (scot %uv (mug works-gz))
 ::  what the pages were last told of the card. Nothing yet, after an update
 ::
 =/  told=@tas  %$
@@ -344,19 +413,37 @@
   =?  old  ?=(%1 -.old)
     :*  %2  on.old  why.old  every.old  look.old  ask.old
         keep.old  now.old  seen.old  next.old  origin.old  was.old  token.old
-        ~  ~
+        ~  =/(new new-store:bucket new(shares (old-kinds skip.old)))
     ==
+  ::  Advanced is on for those who had pictures downloaded, or on their way.
+  ::  For the others the kinds stay left out that they had at nothing
+  ::
   =?  old  ?=(%2 -.old)
-    :*  %3  on.old  why.old  every.old  keep.old
-        (bind now.old from-file)  ~  next.old  origin.old  was.old
-        token.old  ~  shut  ~
+    =/  deep=?
+      ?|  ?=(^ have.store.old)  ?=(^ due.store.old)
+          &(run.store.old todo.store.old)
+      ==
+    =/  off=(set @ta)  ?:(=(~ shares.store.old) shut (left-out:hc shares.store.old))
+    =?  shares.store.old  deep  (level:hc off shares.store.old)
+    :*  %5  on.old  why.old  every.old  keep.old
+        ?:(deep now.old (bind now.old from-file))
+        ?:(deep seen.old ~)  next.old  origin.old  was.old
+        token.old  ~  off  ~  (new-link eny.bowl)
+        deep  look.old
+        ?.(deep ~ (bind away.old |=(=away [since.away by.away])))
+        store.old
     ==
   =?  old  ?=(%3 -.old)
     :*  %4  on.old  why.old  every.old  keep.old  now.old  seen.old
         next.old  origin.old  was.old  token.old  away.old  off.old
         light.old  (new-link eny.bowl)
     ==
-  ?>  ?=(%4 -.old)
+  =?  old  ?=(%4 -.old)
+    :*  %5  on.old  why.old  every.old  keep.old  now.old  seen.old
+        next.old  origin.old  was.old  token.old  away.old  off.old
+        light.old  link.old  |  %fit  ~  new-store:bucket
+    ==
+  ?>  ?=(%5 -.old)
   ::  a new token every time. Open pages are told it at once
   ::
   =.  state  old(token (new-token eny.bowl))
@@ -611,8 +698,9 @@
   ^-  (list tape)
   (turn (skip all is-mine) |=(=item raw.item))
 ::
-::  is this one of our pictures? A built-in one, or one we marked. What
-::  Starscape keeps is JSON, in which the address ends with a quote
+::  is this one of our pictures? A built-in one, a stored one, or one we
+::  marked. What Starscape keeps is JSON, in which the address ends with a
+::  quote
 ::
 ++  ours
   |=  val=@t
@@ -620,6 +708,7 @@
   =/  txt  (trip val)
   ?|  ?=(^ (find "/apps/masterwall/pic/" txt))
       ?=(^ (find "#masterwall\"" txt))
+      ?=(^ (find (trip (cat 3 '/' (folder:bucket our.bowl))) txt))
   ==
 ::
 ::  +|  %works
@@ -634,9 +723,21 @@
   ^-  (unit @ta)
   ?.  &(fits.row !(~(has in off.state) kind.row))  ~
   `id.row
-::  the twenty that come with the app
+::  those of one kind
 ::
-++  ids  ^-((list @ta) (turn all:works |=(=work:works ^-(@ta id.work))))
+++  pool-of
+  |=  kind=@ta
+  ^-  (list @ta)
+  %+  murn  catalogue
+  |=(=row ^-((unit @ta) ?.(&(fits.row =(kind kind.row)) ~ `id.row)))
+::  the twenty that come with the app, but for the kinds left out. If that
+::  leaves none: all. None is violent or nude
+::
+++  ids
+  ^-  (list @ta)
+  =/  some
+    (skip all:works |=(=work:works (~(has in off.state) kind.work)))
+  (turn ?~(some all:works some) |=(=work:works ^-(@ta id.work)))
 ++  find-work
   |=  id=@ta
   ^-  (unit work:works)
@@ -658,17 +759,24 @@
   ==
 ::  what's on show: the present one, or what stands in for it
 ::
-++  shown  ^-((unit @ta) ?~(away.state now.state `stand.u.away.state))
+++  shown
+  ^-  (unit @ta)
+  =/  id=(unit @ta)  (bind now.state real)
+  ?~  away.state  id
+  ?:  &(?=(^ id) (is-file u.id))  id
+  `stand.u.away.state
 ::  may the present one stay up? One of the twenty only if you keep it, and
-::  a work whose kind you left out never
+::  a work whose kind you left out never. Once there are stored ones, those
+::  take over
 ::
 ++  good
   |=  id=@ta
   ^-  ?
-  =/  got  (~(get by by-id) id)
+  =/  got  (~(get by by-id) (from-file id))
   ?~  got  &(keep.state ?=(^ (find-work id)))
   ?:  (~(has in off.state) kind.u.got)  |
-  |(keep.state fits.u.got)
+  ?:  |(keep.state (is-file (real id)))  &
+  &(fits.u.got =(~ files))
 ::  one by chance, each once before any comes round again
 ::
 ++  pick
@@ -685,22 +793,128 @@
   =/  id=@ta  (snag (~(rad og eny.bowl) (lent from)) from)
   `[id ?~(fresh (sy id ~) (~(put in seen) id))]
 ::
+::  one from Wikimedia by chance. In Advanced first a kind, by the sliders,
+::  and then a work of that kind
+::
+++  pick-live
+  ^-  (unit [id=@ta seen=(set @ta)])
+  ?.  deep.state  (pick pool now.state seen.state)
+  =/  all=(list [kind=@ta n=@ud])
+    %+  turn  ~(tap in (~(dif in kinds) off.state))
+    |=(kind=@ta [kind (max 1 (~(gut by shares.store.state) kind 0))])
+  =/  sum=@ud  (roll all |=([[* n=@ud] sum=@ud] (add n sum)))
+  ?:  =(0 sum)  (pick pool now.state seen.state)
+  =/  at=@ud  (~(rad og (shas %kind eny.bowl)) sum)
+  =/  kind=@ta
+    |-  ^-  @ta
+    ?~  all  %$
+    ?:((lth at n.i.all) kind.i.all $(at (sub at n.i.all), all t.all))
+  =/  can  (pool-of kind)
+  =/  new  (pick can now.state seen.state)
+  ?~  new  (pick pool now.state seen.state)
+  `[id.u.new (~(uni in (~(dif in seen.state) (silt can))) seen.u.new)]
+::
+::  +|  %stored
+::
+++  is-file  |=(id=@ta ?=(^ (type-of:bucket id)))
+++  host-of
+  |=  address=@t
+  ^-  @t
+  =/  txt  (trip address)
+  =/  at   (find "://" txt)
+  ?~(at '' (crip (slag (add 3 u.at) txt)))
+++  store-link  (look:bucket bowl (host-of origin.state))
+::  the storage, if it's connected and is the one our files are in
+::
+++  place
+  ^-  (unit place:bucket)
+  ?.  deep.state  ~
+  =/  =link:bucket  store-link
+  ?.  ?=(%ready -.link)  ~
+  ?.(=(where.store.state (where-is:bucket place.link)) ~ `place.link)
+::  are there pictures in the storage, while you haven't agreed to its address
+::  as it is now? Until you do, works come from Wikimedia
+::
+++  confirm
+  ^-  ?
+  ?:  |(!deep.state =(~ have.store.state))  |
+  =/  =link:bucket  store-link
+  &(?=(%ready -.link) !=(where.store.state (where-is:bucket place.link)))
+::  a file that's ours, in what you chose, and of a kind you want. One whose
+::  work isn't in the list is never shown
+::
+++  has-file
+  |=  id=@ta
+  ^-  ?
+  ?.  (~(has by have.store.state) id)  |
+  ?:  (~(has in rest.store.state) id)  |
+  =/  got  (~(get by by-id) (from-file id))
+  ?~(got | !(~(has in off.state) kind.u.got))
+++  in-use  (sub ~(wyt by have.store.state) ~(wyt in rest.store.state))
+::  the stored pictures the desktop may change to, now
+::
+++  files
+  ^-  (list @ta)
+  ?:  |(!deep.state ?=(^ lost.state) =(~ have.store.state))  ~
+  ?:  =(~ place)  ~
+  (skim ~(tap in ~(key by have.store.state)) has-file)
+::  a stored file as it is, if it can be used now. If not: the same work from
+::  Wikimedia
+::
+++  real
+  |=  id=@ta
+  ^-  @ta
+  ?.  (is-file id)  id
+  ?:  ?&  deep.state  ?=(~ lost.state)  (has-file id)
+          !=(~ place)
+      ==
+    id
+  (from-file id)
+::  sliders to go with the kinds left out, and the other way around. With
+::  all at nothing it's as if none was set
+::
+++  level
+  |=  [off=(set @ta) shares=(map @ta @ud)]
+  ^-  (map @ta @ud)
+  %-  ~(gas by *(map @ta @ud))
+  %+  turn  ~(tap in kinds)
+  |=  kind=@ta
+  =/  n  (~(gut by shares) kind 0)
+  [kind ?:((~(has in off) kind) 0 ?:(=(0 n) 50 n))]
+++  left-out
+  |=  shares=(map @ta @ud)
+  ^-  (set @ta)
+  =/  off=(set @ta)
+    (silt (skim ~(tap in kinds) |=(kind=@ta =(0 (~(gut by shares) kind 0)))))
+  ?:(=(kinds off) shut off)
+::  the mat, for pictures that have one
+::
+++  mat  ^-(look ?:(deep.state look.state %fit))
+::
 ::  the picture as Starscape keeps it: a link, and what names are drawn over.
-::  Ours at Wikimedia are marked, so we know them again
+::  Ours at Wikimedia are marked, so we know them again. The id is one from
+::  +shown or +real
 ::
 ++  pic-url
   |=  id=@ta
   ^-  (unit @t)
+  ?:  (is-file id)
+    =/  at  place
+    ?~  at  ~
+    `(rap 3 (public-url:bucket our.bowl u.at id) '#' mat ~)
   =/  got  (~(get by by-id) id)
   ?^  got  `(cat 3 (thumb-url u.got 1.920) '#masterwall')
   =/  work  (find-work id)
   ?~  work  ~
-  `(rap 3 origin.state '/apps/masterwall/pic/' id '.svg?' tag.u.work '#fit' ~)
+  `(rap 3 origin.state '/apps/masterwall/pic/' id '.svg?' tag.u.work '#' mat ~)
 ++  over-of
   |=  id=@ta
   ^-  @t
   ?:  (~(has by by-id) id)
     ?:((~(gut by light.state) id |) 'light' 'dark')
+  ?:  =(%dark mat)  'dark'
+  ?:  =(%sand mat)  'light'
+  ?:  (is-file id)  ?:((~(has in light.store.state) id) 'light' 'dark')
   =/  work  (find-work id)
   ?~(work 'dark' over.u.work)
 ++  as-own
@@ -724,6 +938,14 @@
   =/  url  (pic-url u.id)
   ?~  url  ~
   ~[(write %own-picture (as-own u.id u.url)) (write %background 'own')]
+::  the same, but only if something else is up
+::
+++  refresh
+  ^-  (list card)
+  ?.  ready  ~
+  =/  own  (entry %own-picture)
+  ?~  own  ~
+  ?:((as-put u.own) ~ show)
 ::
 ::  +|  %time
 ::
@@ -732,18 +954,19 @@
   ?~  next.state  ~
   [%pass /next/(scot %da u.next.state) %arvo %b %rest u.next.state]~
 ++  wait
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   =/  old  rest
   ?:  |(!on.state keep.state)  [old state(next ~)]
   =/  at=@da  (add now.bowl every.state)
   [(snoc old [%pass /next/(scot %da at) %arvo %b %wait at]) state(next `at)]
 ++  advance
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   ?.  on.state  [rest state(next ~)]
-  =?  state  ?=(~ away.state)
-    =/  new  (pick pool now.state seen.state)
+  =/  can  files
+  =?  state  |(?=(^ can) ?=(~ away.state))
+    =/  new  ?~(can pick-live (pick can now.state seen.state))
     ?~(new state state(now `id.u.new, seen seen.u.new))
-  =?  state  ?=(^ away.state)
+  =?  state  &(?=(~ can) ?=(^ away.state))
     state(stand.u.away stand-in)
   =/  cards  show
   =^  more  state  wait
@@ -752,7 +975,7 @@
 ::
 ++  put-up
   |=  id=@ta
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   =.  state  state(now `id, seen (~(put in seen.state) id), keep &)
   =/  cards  show
   =^  more  state  wait
@@ -767,33 +990,56 @@
 ::  after something changed: may the present one stay?
 ::
 ++  settle
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   ?.  on.state  [~ state]
-  ?^  away.state  [~ state]
+  ?:  &(?=(^ away.state) =(~ files))
+    ?.  (lien ids |=(id=@ta =(id stand.u.away.state)))  advance
+    [refresh state]
   ?~  now.state  advance
-  ?:((good u.now.state) [~ state] advance)
+  ?:((good u.now.state) [refresh state] advance)
 ::  a browser says Wikimedia doesn't load, or loads again. The one that said
 ::  it doesn't is believed at once when it says it does. Another has to wait
 ::  half an hour, or two that disagree would swap the picture back and forth
 ::
 ++  gone-away
   |=  by=@ta
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   ?.  =(~ away.state)  [~ state]
   =.  away.state  `[now.bowl by stand-in]
   [?.(on.state ~ show) state]
 ++  come-back
   |=  by=@ta
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   =/  old  away.state
   ?~  old  [~ state]
   ?.  |(=(by by.u.old) (gth now.bowl (add ~m30 since.u.old)))
     [~ state]
   =.  away.state  ~
   ?.  on.state  [~ state]
+  ?.  =(~ files)  [~ state]
   ::  one you keep comes back. Otherwise another
   ::
   ?:(&(keep.state ?=(^ now.state) (good u.now.state)) [show state] advance)
+::  and the same for the storage
+::
+++  gone-lost
+  |=  by=@ta
+  ^-  (quip card state-5)
+  ?.  &(deep.state =(~ lost.state))  [~ state]
+  =.  lost.state  `[now.bowl by]
+  settle
+++  back-lost
+  |=  by=@ta
+  ^-  (quip card state-5)
+  =/  old  lost.state
+  ?~  old  [~ state]
+  ?.  |(=(by by.u.old) (gth now.bowl (add ~m30 since.u.old)))
+    [~ state]
+  =.  lost.state  ~
+  ?.  on.state  [~ state]
+  ::  one you keep comes back. Otherwise another, as it may be just that file
+  ::
+  ?:(&(keep.state ?=(^ now.state) (good u.now.state)) [refresh state] advance)
 ::  has Starscape still got one of our pictures up? It may not after the app
 ::  was removed and installed again
 ::
@@ -808,7 +1054,7 @@
 ::  after an update: carry on where we were
 ::
 ++  wake-up
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   =/  bind=(list card)
     :*  [%pass /eyre/connect %arvo %e %connect [~ /apps/masterwall] dap.bowl]
         [%pass /desktop %agent [our.bowl %settings] %leave ~]
@@ -823,8 +1069,7 @@
     =^  cards  state  (stop %yours)
     [:(weld bind cards back) state]
   =^  moved  state  settle
-  ?^  moved  [(weld bind moved) state]
-  =/  cards  show
+  =/  cards  ?^(moved moved show)
   ?:  |(keep.state &(?=(^ next.state) (gth u.next.state now.bowl)))
     [(weld bind cards) state]
   =^  more  state  wait
@@ -834,7 +1079,7 @@
 ::
 ++  act
   |=  [=json from=@t]
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   ?>  ?=([%o *] json)
   =/  has  ~(has by p.json)
   =/  get  |=(key=@t (~(got by p.json) key))
@@ -865,6 +1110,9 @@
     =.  keep.state  |
     wait
   ?:  (has 'kind')
+    ::  in Advanced, the sliders say it
+    ::
+    ?<  deep.state
     =/  kind=@ta  (@ta (text (get 'kind')))
     ?>  (~(has in kinds) kind)
     =.  off.state
@@ -898,6 +1146,47 @@
     ::
     ?>  &((lte (met 3 by) 40) ((sane %ta) by))
     ?:((flag (get 'away')) (gone-away by) (come-back by))
+  ::  off: what's stored stays, and is there when you switch it on again
+  ::
+  ?:  (has 'deep')
+    =/  new  (flag (get 'deep'))
+    ?:  =(new deep.state)  [~ state]
+    =.  state
+      ?:  new
+        state(deep &, shares.store (level off.state shares.store.state))
+      state(deep |, lost ~, run.store |, todo.store ?=(^ out.store.state))
+    settle
+  ?:  (has 'lost')
+    =/  by=@ta  (text (get 'by'))
+    ?>  &((lte (met 3 by) 40) ((sane %ta) by))
+    ?:((flag (get 'lost')) (gone-lost by) (back-lost by))
+  ::  with pictures stored, the page's 'choose' does this, as that also says
+  ::  which of them stay
+  ::
+  ?:  (has 'shares')
+    ?>  deep.state
+    =/  new  (get 'shares')
+    ?>  ?=([%o *] new)
+    =/  shares=(map @ta @ud)
+      %-  ~(gas by *(map @ta @ud))
+      (turn ~(tap by p.new) |=([kind=@t j=^json] [(@ta kind) (whole j)]))
+    ?>  =(kinds ~(key by shares))
+    ?>  (levy ~(val by shares) |=(n=@ud (lte n 100)))
+    ?<  (levy ~(val by shares) |=(n=@ud =(0 n)))
+    =.  shares.store.state  shares
+    =.  rev.store.state  +(rev.store.state)
+    =.  off.state  (left-out shares)
+    settle
+  ?:  (has 'look')
+    ?>  deep.state
+    =/  new  (text (get 'look'))
+    =.  look.state
+      ?+  new  ~|(%no-such-look !!)
+        %fit   %fit
+        %dark  %dark
+        %sand  %sand
+      ==
+    [?.(on.state ~ show) state]
   ?:  (has 'relink')
     ?>  (flag (get 'relink'))
     [~ state(link (new-link eny.bowl))]
@@ -914,6 +1203,35 @@
   ^-  @ud
   ?>  &(?=([%n *] json) (lte (met 3 p.json) 6))
   (rash p.json dem)
+::  a request about the storage, its answer, and what it does to the picture
+::
+++  act-store
+  |=  [=json from=@t]
+  ^-  [[code=@ud body=^json] (list card) state-5]
+  ?>  ?=([%o *] json)
+  ::  with Advanced off, only the test whether the storage works
+  ::
+  ?.  |(deep.state =([~ %s 'try'] (~(get by p.json) 'op')))
+    [[409 (frond:enjs:format %no s+'simple')] ~ state]
+  =/  did=[ans=[code=@ud body=^json] new=store:bucket]
+    (do:bucket bowl store.state (look:bucket bowl (host-of from)) json)
+  =/  fresh  !=(where.store.state where.new.did)
+  ::  tell the pages of a change of plan, and of every fifth picture
+  ::
+  =/  many  ~(wyt by have.new.did)
+  =/  fifth  &(!=(many ~(wyt by have.store.state)) =(0 (mod many 5)))
+  =/  said
+    ?|  fifth  !=(rev.store.state rev.new.did)
+        !=((copying:bucket store.state) (copying:bucket new.did))
+    ==
+  =?  off.state  !=(shares.store.state shares.new.did)
+    (left-out shares.new.did)
+  =.  store.state  new.did
+  =?  lost.state  fresh  ~
+  =^  cards  state  settle
+  :_  [?:(|(said ?=(^ cards)) [tell cards] ~) state]
+  ?.  ?=([%o *] body.ans.did)  ans.did
+  ans.did(p.body (~(put by p.body.ans.did) 'rev' (numb:enjs:format rev.new.did)))
 ::  an address like https://ship.example or http://localhost:8080 and no more:
 ::  it goes into a page's style and headers. The name may also be an IPv6
 ::  address, as in http://[fd00::1]:8080
@@ -942,7 +1260,7 @@
 ::
 ++  start
   |=  [from=@t bare=? want=(unit @ta)]
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   ?>  ready
   =.  origin.state  from
   ?:  on.state  [show state]
@@ -977,7 +1295,7 @@
   ~[(write %background (fall background.u.was.state 'first')) own]
 ++  stop
   |=  =why
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   ?.  on.state  [~ state]
   ::  what was there before is kept until it's put back: if something else took
   ::  our place, that may not have been your doing. The page offers it
@@ -989,7 +1307,7 @@
 ::
 ++  heard
   |=  raw=*
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   ?.  on.state  [~ state]
   =/  got
     ((soft ,[%put-entry %starscape %layout key=@tas %s val=@t]) raw)
@@ -1039,20 +1357,42 @@
       back+b+&(!on.state ?=(^ was.state))
       trial+trial
       off+a+(turn ~(tap in off.state) |=(k=@ta s+k))
-      list+s+(cat 3 '/apps/masterwall/works.txt?' works-tag)
+      list+s+(cat 3 '/apps/masterwall/works.js?' works-tag)
       works+a+(turn all:works as-json)
       display+s+(cat 3 '/apps/masterwall/show/' link.state)
+      deep+b+deep.state
+      look+s+mat
+      stored+(numb ~(wyt by have.store.state))
+      shares+?.(deep.state ~ o+(~(run by shares.store.state) |=(n=@ud (numb n))))
+      lost+b+?=(^ lost.state)
+      spare+spare
+      confirm+b+confirm
+      copy+b+&(deep.state (copying:bucket store.state))
+      rev+(numb rev.store.state)
+      :-  %adding
+      ?.  &(deep.state (copying:bucket store.state))  ~
+      (pairs ~[count+(numb in-use) goal+(numb goal.store.state)])
   ==
-::  a work in the list: where its picture is. Its title and artist the
-::  pages ask of Wikidata
+::  the work on show: where its picture is. Its title and artist are in the
+::  list the pages have, by its number
 ::
 ++  now-json
   ^-  json
   =/  id  shown
   ?~  id  ~
-  =/  got  (~(get by by-id) u.id)
+  =/  got  (~(get by by-id) (from-file u.id))
   ?~  got  (fall (bind (find-work u.id) as-json) ~)
   =,  enjs:format
+  ?:  (is-file u.id)
+    =/  at  place
+    ?~  at  ~
+    %-  pairs
+    :~  id+s+id.u.got
+        stored+b+&
+        kind+s+kind.u.got
+        pic+s+(public-url:bucket our.bowl u.at u.id)
+        over+s+(over-of u.id)
+    ==
   %-  pairs
   :~  id+s+u.id
       live+b+&
@@ -1071,18 +1411,35 @@
   ^-  json
   ?~  away.state  ~
   =/  got=(unit row)
-    ?:  &(?=(^ now.state) (~(has by by-id) u.now.state))
-      (~(get by by-id) u.now.state)
+    ?:  &(?=(^ now.state) (~(has by by-id) (from-file u.now.state)))
+      (~(get by by-id) (from-file u.now.state))
     =/  can  pool
     ?~(can ~ (~(get by by-id) i.can))
   ?~  got  ~
   s+(thumb-url u.got 330)
+::  a stored picture to try, to see whether the storage loads again
+::
+++  spare
+  ^-  json
+  ?~  lost.state  ~
+  =/  can=(list @ta)  (skim ~(tap in ~(key by have.store.state)) has-file)
+  ?~  can  ~
+  =/  at  place
+  ?~  at  ~
+  =/  id=@ta
+    ?~  now.state  i.can
+    =/  other  (skip `(list @ta)`can |=(id=@ta =(id u.now.state)))
+    ?:  &(keep.state (has-file u.now.state))  u.now.state
+    ?~(other i.can i.other)
+  s+(public-url:bucket our.bowl u.at id)
 ++  as-json
   |=  =work:works
   ^-  json
   =,  enjs:format
+  =/  wiki  (wiki:works id.work)
   %-  pairs
   :~  id+s+id.work           title+s+title.work
+      article+s+work.wiki    about+s+artist.wiki
       artist+s+artist.work   year+s+year.work
       place+s+place.work     question+s+question.work
       credit+s+credit.work   source+s+source.work
@@ -1131,7 +1488,7 @@
 ::
 ++  asked
   |=  [id=@ta req=inbound-request:eyre]
-  ^-  (quip card state-4)
+  ^-  (quip card state-5)
   =/  line  (parse-request-line:server url.request.req)
   ?.  ?&  =(%'POST' method.request.req)
           =(/apps/masterwall/change site.line)
@@ -1148,6 +1505,11 @@
   ?.  ?=([~ %o *] json)  [(no id 400 'form') state]
   ::  a request that isn't well formed changes nothing
   ::
+  ?:  (~(has by p.u.json) 'op')
+    =/  did  (mule |.((act-store u.json u.from)))
+    ?:  ?=(%| -.did)  [(no id 400 'form') state]
+    =^  cards  state  +.p.did
+    [(weld cards (answer id -.p.did)) state]
   =/  did  (mule |.((act u.json u.from)))
   ?:  ?=(%| -.did)  [(no id 400 'form') state]
   =^  cards  state  p.did
@@ -1203,64 +1565,85 @@
   ?:  ?=([%show @ *] sit)
     ?.  =(i.t.sit link.state)  gone
     ?+    [t.t.sit ext.line]  gone
-        [~ ~]  (file 'text/html; charset=utf-8' display)
+        [~ ~]  (open-file 'text/html; charset=utf-8' display)
     ::
         [[%status ~] ~ %json]
       =,  enjs:format
       :_  =-  `(as-octs:mimes:html (en:json:html -))
           %-  pairs
           :~  off+a+(turn ~(tap in off.state) |=(k=@ta s+k))
-              list+s+(rap 3 '/apps/masterwall/show/' link.state '/works.txt?' works-tag ~)
+              list+s+(rap 3 '/apps/masterwall/show/' link.state '/works.js?' works-tag ~)
           ==
       [200 ~[['content-type' 'application/json'] ['cache-control' 'no-store'] ['x-content-type-options' 'nosniff']]]
     ::
-        [[%works ~] ~ %txt]
-      :_  `(as-octs:mimes:html list-text)
-      :-  200
-      :~  ['content-type' 'text/plain; charset=utf-8']
-          ['cache-control' 'private, max-age=31536000, immutable']
-          ['x-content-type-options' 'nosniff']
-      ==
+        [[%works ~] ~ %js]  list-file
     ==
   ::  and the code and the look of that page, the same for anyone
   ::
-  ?:  =([/show `%js] [sit ext.line])  (file 'text/javascript; charset=utf-8' display-js)
-  ?:  =([/ship `%js] [sit ext.line])  (file 'text/javascript; charset=utf-8' ship-js)
-  ?:  =([/style `%css] [sit ext.line])  (file 'text/css; charset=utf-8' style)
+  ?:  =([/show `%js] [sit ext.line])  (open-file 'text/javascript; charset=utf-8' display-js)
+  ?:  =([/ship `%js] [sit ext.line])  (open-file 'text/javascript; charset=utf-8' ship-js)
+  ?:  =([/style `%css] [sit ext.line])  (open-file 'text/css; charset=utf-8' style)
   ::  everything else is the owner's
   ::
   ?.  &(authenticated.req =(our src):bowl)
-    ?:  &(=(~ ext.line) !?=([%token ~] sit))
+    ?:  &(=(~ ext.line) !?=([?(%token %store) ~] sit))
       =/  back=@t  ?:(?=([%show ~] sit) '/apps/masterwall/show' '/apps/masterwall')
       [[307 ~[['location' (cat 3 '/~/login?redirect=' back)] ['cache-control' 'no-store']]] ~]
     [[403 ~[['cache-control' 'no-store']]] ~]
+  =/  host  (fall (get-header:http 'host' header-list.request.req) '')
+  =/  =link:bucket  (look:bucket bowl host)
+  =/  file  (cury own-file link)
   ?+    [sit ext.line]  gone
+  ::  the storage, for the page's Advanced part
+  ::
+      [[%store ~] ~]
+    =/  =json  (status:bucket bowl store.state link)
+    ?>  ?=([%o *] json)
+    =.  p.json  (~(put by p.json) 'token' s+token.state)
+    =.  p.json  (~(put by p.json) 'deep' b+deep.state)
+    :_  `(as-octs:mimes:html (en:json:html json))
+    [200 ~[['content-type' 'application/json'] ['cache-control' 'no-store'] ['x-content-type-options' 'nosniff']]]
   ::  what a page sends back with a change, for one that was open over an update
   ::
       [[%token ~] ~]
     :_  `(as-octs:mimes:html (en:json:html (frond:enjs:format %token s+token.state)))
     [200 ~[['content-type' 'application/json'] ['cache-control' 'no-store'] ['x-content-type-options' 'nosniff']]]
   ::
-      [[%works ~] ~ %txt]
-    :_  `(as-octs:mimes:html list-text)
-    :-  200
-    :~  ['content-type' 'text/plain; charset=utf-8']
-        ['cache-control' 'private, max-age=31536000, immutable']
-        ['x-content-type-options' 'nosniff']
-    ==
-  ::
+      [[%works ~] ~ %js]       list-file
       [~ ~]                    (file 'text/html; charset=utf-8' page)
       [[%card ~] ~]            (file 'text/html; charset=utf-8' tile)
       [[%show ~] ~]            (file 'text/html; charset=utf-8' display)
       [[%page ~] ~ %js]        (file 'text/javascript; charset=utf-8' page-js)
       [[%card ~] ~ %js]        (file 'text/javascript; charset=utf-8' card-js)
+      [[%bucket ~] ~ %js]      (file 'text/javascript; charset=utf-8' bucket-js)
+      [[%plan ~] ~ %js]        (file 'text/javascript; charset=utf-8' plan-js)
+      [[%wrap ~] ~ %js]        (file 'text/javascript; charset=utf-8' wrap-js)
+      [[%words ~] ~ %js]       (file 'text/javascript; charset=utf-8' words-js)
   ==
 ++  gone  `simple-payload:http`[[404 ~[['cache-control' 'no-store']]] ~]
-::  pictures come from Wikimedia, names from Wikidata, and the twenty from
-::  this ship, at the address they were last shown from
+::  the list of works, as the pages get it
 ::
-++  file
-  |=  [type=@t body=@t]
+++  list-file
+  ^-  simple-payload:http
+  :_  `works-gz
+  :-  200
+  :~  ['content-type' 'text/javascript; charset=utf-8']
+      ['content-encoding' 'gzip']
+      ['cache-control' 'private, max-age=31536000, immutable']
+      ['x-content-type-options' 'nosniff']
+  ==
+::  pictures come from Wikimedia, in Advanced also from the storage, and the
+::  twenty from this ship, at the address they were last shown from. What
+::  anyone can get says nothing of that address or of the storage
+::
+++  open-file  |=([type=@t body=@t] (send-file type body '' ''))
+++  own-file
+  |=  [=link:bucket type=@t body=@t]
+  =/  sites  (sites:bucket link)
+  %^  send-file  type  body
+  [(cat 3 ' ' connect.sites) (rap 3 ' ' origin.state ' ' image.sites ~)]
+++  send-file
+  |=  [type=@t body=@t connect=@t image=@t]
   ^-  simple-payload:http
   :_  `(as-octs:mimes:html body)
   :-  200
@@ -1271,8 +1654,8 @@
       :-  'content-security-policy'
       %+  rap  3
       :~  'default-src \'none\'; script-src \'self\'; style-src \'self\'; '
-          'connect-src \'self\' https://thumb.wikimedia.org https://www.wikidata.org'
-          '; img-src \'self\' https://thumb.wikimedia.org '  origin.state
+          'connect-src \'self\' https://thumb.wikimedia.org'  connect
+          '; img-src \'self\' https://thumb.wikimedia.org'  image
           '; frame-src \'self\'; frame-ancestors \'self\'; base-uri \'none\'; form-action \'none\''
       ==
   ==

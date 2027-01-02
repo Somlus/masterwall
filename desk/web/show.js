@@ -7,7 +7,7 @@ const PACES = [[1, 'Every minute'], [5, 'Every 5 minutes'], [15, 'Every 15 minut
 const PACE = 'masterwall-display-pace'
 // where people or things are, and so heads: less may be cut off above and below
 const CLOSE = new Set(['portraits', 'people-and-daily-life', 'religious', 'history-and-legends', 'animals', 'still-life-and-flowers', 'violence', 'nudes-and-erotic-art'])
-let state = null, deck = [], dealt = '', front = $('one'), clock = 0, up = null, ahead = null, busy = false, spin = 0
+let state = null, deck = [], key = '', front = $('one'), clock = 0, up = null, ahead = null, busy = false, spin = 0
 const pace = () => { try { const n = Number(localStorage[PACE]); if (PACES.some(([m]) => m === n)) return n } catch {} return 5 }
 const body = document.body
 
@@ -18,16 +18,15 @@ function suits(w, screen) {
   return 1 - w.shape / screen <= (CLOSE.has(w.kind) ? .25 : 1 / 3)
 }
 async function shuffled() {
-  const screen = innerWidth / innerHeight, off = new Set(state.off)
-  const key = state.list + [...off].sort() + screen.toFixed(2)
-  if (key === dealt && deck.length) return deck
-  const mine = (await works(state.list)).filter(w => !off.has(w.kind))
-  const fit = mine.filter(w => suits(w, screen))
+  const screen = innerWidth / innerHeight, now = hand(state) + screen.toFixed(2)
+  if (now === key && deck.length) return deck
   // nearly all the works are wide, so a screen on its side gets those that lose least
   const cut = w => w.shape >= screen ? 1 - screen / w.shape : 1 - w.shape / screen
-  const all = fit.length >= 30 ? fit : mine.filter(w => w.shape).sort((a, b) => cut(a) - cut(b)).slice(0, 300)
-  for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [all[i], all[j]] = [all[j], all[i]] }
-  dealt = key; deck = all
+  const all = await dealt(state, mine => {
+    const fit = mine.filter(w => suits(w, screen))
+    return fit.length >= 30 ? fit : mine.filter(w => w.shape).sort((a, b) => cut(a) - cut(b)).slice(0, 300)
+  })
+  key = now; deck = all
   return deck
 }
 // as wide as it has to be to cover the screen, as sharp as the screen is
@@ -45,7 +44,6 @@ async function step() {
   let shown = false
   for (let tries = 0; tries < 6 && list.length && !shown; tries++) {
     const w = list.shift(); list.push(w)
-    names([w, ...list.slice(0, 3)].map(w => w.id)).then(() => { if (up === w) tell(w) }, () => {})
     const on = ahead?.w === w ? ahead.src : fetched(w, need(w))
     ahead = null
     const src = await on
@@ -73,10 +71,10 @@ async function put(w, src, fade = true) {
 async function begin() {
   const now = state.on && state.now
   const id = asked.get('id') || (now ? now.id : '')
-  const quick = asked.get('pic') || (now ? (now.live ? now.pic : now.pic + '#fit') : '')
-  const first = { id, kind: now?.id === id ? now.kind : '' }
+  const quick = asked.get('pic') || (now ? face(now, state) : '')
+  const first = now?.id === id ? { ...now } : { id, kind: '' }
   if (!id || !quick || !await put(first, quick, false)) return step()
-  names([id]).then(() => { if (up === first) tell(first) }, () => {})
+  named(first, state.list).then(() => { if (up === first) tell(first) })
   let list = []
   try { list = await shuffled() } catch {}
   const w = list.find(w => w.id === id)
@@ -93,7 +91,7 @@ async function begin() {
 }
 // what it is, in the lower left, always
 function tell(w) {
-  const n = known.get(w.id)
+  const n = w.title ? w : null
   $('title').textContent = n ? n.title : ''
   $('by').textContent = n ? byline(n) : ''
   front.alt = n ? n.title + (n.artist ? ', ' + n.artist : '') : ''
@@ -107,7 +105,8 @@ let hiding = 0
 const wake = () => { body.classList.add('awake'); clearTimeout(hiding); hiding = setTimeout(() => body.classList.remove('awake'), 3000) }
 for (const what of ['pointermove', 'pointerdown', 'keydown']) addEventListener(what, wake)
 $('bar').addEventListener('pointerenter', () => { clearTimeout(hiding) })
-$('bar').addEventListener('pointerleave', wake)
+// hiding the bar under a resting pointer counts as leaving it: that must not bring it back
+$('bar').addEventListener('pointerleave', () => { if (body.classList.contains('awake')) wake() })
 
 $('pace').replaceChildren(...PACES.map(([m, t]) => Object.assign(document.createElement('option'), { value: m, textContent: t, selected: m === pace() })))
 $('pace').onchange = e => { try { localStorage[PACE] = e.target.value } catch {} clearTimeout(clock); clock = setTimeout(step, pace() * 60000) }

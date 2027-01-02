@@ -13,6 +13,33 @@
       ::
       dark=@t  sand=@t  over=?(%light %dark)  tag=@t
   ==
+::  the articles in Wikipedia: about the work, and about who made it. Empty if
+::  there's none
+::
+++  wiki
+  |=  id=@tas
+  ^-  [work=@t artist=@t]
+  ?+  id  ['' '']
+    %ejiri            ['' 'Hokusai']
+    %inwang           ['Inwangjesaekdo' 'Chŏng Sŏn']
+    %pines            ['' 'Hasegawa Tōhaku']
+    %old-trees        ['Old Trees, Level Distance' 'Guo Xi']
+    %finches          ['' 'Emperor Huizong of Song']
+    %morning-glories  ['' 'Suzuki Kiitsu']
+    %rotterdam        ['' 'Paul Signac']
+    %beets            ['' 'Leon Wyczółkowski']
+    %jacob            ['' 'Jusepe de Ribera']
+    %west-gate        ['' 'Paul Sandby']
+    %pond             ['' 'Stanisław Witkiewicz']
+    %pine-forest      ['Morning in a Pine Forest' 'Ivan Shishkin']
+    %skagen           ['Summer Evening on Skagen\'s Southern Beach' 'Peder Severin Krøyer']
+    %summers-day      ['Summer\'s Day' 'Berthe Morisot']
+    %basket           ['' 'Balthasar van der Ast']
+    %mont-blanc       ['' 'Ferdinand Hodler']
+    %breezing-up      ['Breezing Up (A Fair Wind)' 'Winslow Homer']
+    %loch-long        ['' 'Robert S. Duncanson']
+    %golden-summer    ['Golden Summer, Eaglemont' 'Arthur Streeton']
+  ==
 ++  all
   ^-  (list work)
   :~

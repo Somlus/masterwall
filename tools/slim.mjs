@@ -1,9 +1,8 @@
-// Makes /desk/web/works.txt, the list of works to choose from, out of the big list
-// that 0.2.0 had as /desk/web/works.gz. Only what's needed to pick a work and find its
-// picture: the names are asked of Wikidata when a work is shown.
+// Makes /desk/web/works.txt, the list of works the ship chooses from, out of the pages'
+// list, /desk/web/works.gz (see list.mjs). Only what's needed to pick a work and find its
+// picture.
 //
-//   git show 099c55b:desk/web/works.gz > /tmp/works.gz
-//   node slim.mjs /tmp/works.gz > ../desk/web/works.txt
+//   node slim.mjs ../desk/web/works.gz > ../desk/web/works.txt
 //
 // One line for each work, its fields apart by tabs:
 //
@@ -29,6 +28,7 @@ const CLOSE = new Set(['portraits', 'people-and-daily-life', 'religious', 'histo
 const SCREEN = 1.7, SIDES = 1 / 3, ENDS = 1 / 3, ENDS_CLOSE = .25
 const out = []
 for (const w of WORKS) {
+  if (w.out) continue
   const m = w.url.match(/^https:\/\/thumb\.wikimedia\.org\/wikipedia\/commons\/thumb\/(\w)\/(\w\w)\/([^/\t]+)\/1920px-([^/\t]+)$/)
   if (!m || m[2][0] !== m[1] || !/^Q\d+$/.test(w.id)) throw new Error('unexpected: ' + w.id + ' ' + w.url)
   const thumb = m[4] === m[3] ? '' : m[4]

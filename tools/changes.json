@@ -1,0 +1,13 @@
+{
+  "about": "What the lists that come from Wikidata and Commons have wrong, by Wikidata number. Applied by list.mjs. out: the work is no longer shown or downloaded, but those who have it can still delete it.",
+  "works": {
+    "Q84628758": { "year": "1904\u20131907", "why": "Begun in 1904, finished in 1906 or 1907; the file's name says 1904" },
+    "Q20180516": { "year": "1800/1801", "why": "As the National Gallery of Art, Washington, has it (1960.4.1)" },
+    "Q2270291": { "year": "about 1599", "why": "Dated between 1597 and 1600; Wikidata has only 1600" },
+    "Q3766873": { "artist": "Attributed to Giorgione", "why": "The attribution isn't certain" },
+    "Q55465267": { "out": true, "why": "Every free picture of it is of a later print, with the publisher's text along the bottom" }
+  },
+  "noArticle": ["Caspar Netscher", "Augustin de Saint-Aubin", "Giuseppe Castiglione", "Unknown Greek artist"],
+  "article": { "Attributed to Giorgione": "Giorgione" },
+  "articleOfWork": { "Q28442826": "The Beauty (Kustodiev)" }
+}

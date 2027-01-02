@@ -390,7 +390,6 @@ Q29383308	asian-and-middle-eastern	y	1530	91	%E5%8C%97%E5%AE%8B_%E5%82%B3%E5%B1%
 Q28090617	asian-and-middle-eastern	y	1492	ab	Raden_Saleh_-_Bentang_alam_Indonesia_%281862%29.jpg
 Q28091079	asian-and-middle-eastern	y	1496	96	Raden_Saleh_-_Bentang_alam_Indonesia_dengan_kampung_%281863%29.jpg
 Q111033713	asian-and-middle-eastern	y	1421	3a	Raden_Saleh_Bustaman_Winterlandschaft.jpg
-Q55465267	asian-and-middle-eastern	y	1390	2f	Raja_Ravi_Varma%2C_Sakunthala_Pathralekhan.jpg
 Q78615582	asian-and-middle-eastern	y	1502	96	MET_DP-13180-014.jpg
 Q116489460	asian-and-middle-eastern	y	2065	0d	%E4%BB%BB%E9%A2%90%E8%8A%B1%E9%B8%9F%E5%9B%BE%E6%89%87%E9%A1%B52.jpg
 Q116489380	asian-and-middle-eastern	y	1344	a4	%E5%8D%81%E4%BA%8C%E7%94%9F%E8%82%96%E5%9B%BE%E5%86%8C%E2%80%94%E2%80%94%E7%8B%97.jpg

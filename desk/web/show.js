@@ -7,7 +7,7 @@ const PACES = [[1, 'Every minute'], [5, 'Every 5 minutes'], [15, 'Every 15 minut
 const PACE = 'masterwall-display-pace'
 // where people or things are, and so heads: less may be cut off above and below
 const CLOSE = new Set(['portraits', 'people-and-daily-life', 'religious', 'history-and-legends', 'animals', 'still-life-and-flowers', 'violence', 'nudes-and-erotic-art'])
-let state = null, deck = [], dealt = '', front = $('one'), clock = 0, up = null, telling = 0, ahead = null, busy = false, spin = 0
+let state = null, deck = [], dealt = '', front = $('one'), clock = 0, up = null, ahead = null, busy = false, spin = 0
 const pace = () => { try { const n = Number(localStorage[PACE]); if (PACES.some(([m]) => m === n)) return n } catch {} return 5 }
 const body = document.body
 
@@ -59,13 +59,13 @@ async function step() {
 const warm = list => { const w = list[0]; if (w && ahead?.w !== w) ahead = { w, src: fetched(w, need(w)) } }
 const waits = on => { clearTimeout(spin); if (on) spin = setTimeout(() => $('next').classList.add('wait'), 150); else $('next').classList.remove('wait') }
 // up, over the one before: fading, or at once
-async function put(w, src, fade = true, fresh = true) {
+async function put(w, src, fade = true) {
   if (!state) return false
   const back = front === $('one') ? $('two') : $('one')
   for (const img of [front, back]) img.classList.toggle('at-once', !fade)
   if (!await load(back, src)) return false
   back.classList.add('on'); front.classList.remove('on'); front = back; up = w
-  say(''); tell(w, fresh)
+  say(''); tell(w)
   return true
 }
 // At first, a picture this browser has already: the one the card was showing, or the
@@ -85,27 +85,24 @@ async function begin() {
   if (w && width(need(w)) > had) {
     const src = await fetched(w, need(w))
     if (up !== w) return
-    if (src) await put(w, src, true, false)
+    if (src) await put(w, src)
   }
   if (up !== w && up !== first) return
   warm(list)
   clock = setTimeout(step, pace() * 60000)
 }
-// what it is, for a few seconds after it comes
-function tell(w, fresh = false) {
+// what it is, in the lower left, always
+function tell(w) {
   const n = known.get(w.id)
   $('title').textContent = n ? n.title : ''
   $('by').textContent = n ? byline(n) : ''
   front.alt = n ? n.title + (n.artist ? ', ' + n.artist : '') : ''
   $('named').hidden = !n
-  if (!fresh) return
-  body.classList.add('told'); clearTimeout(telling)
-  telling = setTimeout(() => body.classList.remove('told'), 8000)
 }
 const say = text => { $('note').textContent = text; $('note').hidden = !text }
 
 // The buttons, and the pointer, come when you move it or touch the screen, and go
-// after a while
+// three seconds after, a button just pressed too. Reached with Tab, they stay
 let hiding = 0
 const wake = () => { body.classList.add('awake'); clearTimeout(hiding); hiding = setTimeout(() => body.classList.remove('awake'), 3000) }
 for (const what of ['pointermove', 'pointerdown', 'keydown']) addEventListener(what, wake)

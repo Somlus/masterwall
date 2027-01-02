@@ -61,7 +61,7 @@ Only the works, filling the screen, one after another. Of the kinds you chose, i
 
 *Full screen* on the card, and *Show as a display* on the settings page, put it on the whole screen with one click. Inside Starscape, the box the card or the page is in fills the screen, with the display in it. Esc, or *Leave full screen*, brings you back.
 
-Move the pointer or tap the screen for its buttons: full screen, *Next*, how often it changes (every minute, 5, 15 or 30 minutes; each browser keeps its own), and *Settings*. The F key goes full screen and the right arrow to the next work. Where the browser allows it, on https or on the ship's own computer, the screen stays awake.
+Its name stays in the lower left. Move the pointer or tap the screen for its buttons, which go again three seconds after: full screen, *Next*, how often it changes (every minute, 5, 15 or 30 minutes; each browser keeps its own), and *Settings*. The F key goes full screen and the right arrow to the next work. Where the browser allows it, on https or on the ship's own computer, the screen stays awake.
 
 Any browser logged in to your ship can open it at `/apps/masterwall/show`.
 

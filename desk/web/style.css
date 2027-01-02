@@ -5,40 +5,74 @@ button, select { font: inherit; color: inherit }
 button { cursor: pointer }
 :focus-visible { outline: 2px solid currentColor; outline-offset: 2px }
 
-.page { background: #f1eadc }
-.page main { max-width: 620px; margin: 0 auto; padding: 24px 20px 60px }
-.page h1 { font: 600 30px/1.2 Georgia, serif; margin: 0 }
-.page h2 { font: 600 19px/1.3 Georgia, serif; margin: 34px 0 8px }
-.page .lead { margin: 4px 0 20px }
-.page #note { background: #fff6d8; border: 1px solid #c9a84a; border-radius: 6px; padding: 9px 12px }
-.page .row { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 9px 0 }
-.page #acts { justify-content: flex-start }
-.page button, .page select { background: #fffdf7; border: 1px solid #8b7c62; border-radius: 6px; padding: 7px 13px }
-.page .main { background: #3b3020; border-color: #3b3020; color: #fffdf7; flex: none }
-.page button:disabled { opacity: .45; cursor: default }
-.page figure { margin: 12px 0 }
-.page figure img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 4px }
-.page figcaption { display: grid; gap: 2px; padding-top: 9px }
-.page figcaption strong { font: 600 18px/1.3 Georgia, serif }
-.page figcaption em { font-family: Georgia, serif; padding: 3px 0 }
-.page small { color: #5d5140 }
-.page input { accent-color: #3b3020 }
-.page input[type=checkbox] { width: 17px; height: 17px; vertical-align: -3px }
-.page input[type=number] { font: inherit; width: 6.2em; padding: 6px 8px; border: 1px solid #8b7c62; border-radius: 6px; background: #fffdf7; color: inherit }
-.page #slide { width: 100%; margin: 4px 0 }
-.page h3 { font: 600 16px/1.3 system-ui, sans-serif; margin: 20px 0 4px }
-.page .left { justify-content: flex-start; margin: 0 }
-.page #shares label { display: grid; grid-template-columns: minmax(8.5em, 1fr) 1.2fr 3em; gap: 12px; align-items: center; padding: 4px 0 }
-.page #shares input { width: 100%; min-width: 0 }
-.page #shares small { grid-column: 1 / -1; margin-top: -8px }
-.page #shares output { text-align: right; font-variant-numeric: tabular-nums }
-.page #ways details { margin: 6px 0 } .page #ways summary { margin: 0; font-weight: 600 }
-.page #ways ol { margin: 6px 0; padding-left: 1.5em }
-.page a { color: inherit }
-.page summary { cursor: pointer; margin-top: 26px }
-.page li { margin: 7px 0 }
+/* the app's page, which is also its page in Starscape's Settings: Starscape's own look,
+   from its stylesheet, with the works' names set as on the card. In Settings it lies
+   on Settings itself; anywhere else it paints the same color */
+body.page { background: var(--ss-panel) }
+.in-settings body.page { background: none }
+.page :is(header, section) { max-width: 560px }
+.page header p { margin-top: 3px }
+.page #note { margin-top: 14px }
+.page #top { margin-top: 20px }
+.page #before { margin-top: 12px }
+.page #before .row { margin-top: 8px }
+.page figure { margin: 14px 0 0 }
+.page figure img { display: block; width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: var(--ss-round); background: var(--ss-hover) }
+.page figcaption { display: grid; gap: 2px; padding-top: 10px }
+.page figcaption strong { font: 400 19px/1.25 Georgia, serif; text-wrap: pretty }
+.page #by { font-family: Georgia, serif; font-size: 15px }
+.page #from { margin-top: 3px }
+.page #acts { margin-top: 14px }
+.page a.push { display: inline-flex; align-items: center; color: inherit; text-decoration: none }
+.page a.push:hover { background: var(--ss-hover) }
+.page label { display: block; padding: 2px 0 8px }
+.page .switch:disabled { cursor: default }
+.page .switch:disabled i { opacity: .45 }
+.page #corner { margin-top: 4px }
+.page #link { font: 13px var(--ss-mono); text-overflow: ellipsis }
+.page #screen label { margin-top: 12px }
+.page #which > p { margin-bottom: 4px }
+.page section > h2 + p + p { margin-top: 8px }
+.page details { margin-top: 10px }
+.page summary { cursor: pointer; color: var(--ss-soft) }
+.page summary:hover { color: var(--ss-ink) }
+.page details ul { margin: 8px 0 0; padding-left: 18px; color: var(--ss-soft); font-size: 13px }
+.page details li { margin: 6px 0 }
+.page details li strong { color: var(--ss-ink); font-weight: 500 }
 
-.hint { margin: 0 0 .8em; font-size: 14px; opacity: .8 }
+/* the first picture, there at once; and Starscape's spokes, in Next while a picture is
+   on its way (drawn as its style guide draws them, in the page, as this one's rules
+   allow no data: pictures) */
+.at-once { transition: none !important }
+.busy { display: none; flex: none; width: 1em; height: 1em; margin-right: 6px; animation: mw-turn .8s steps(8) infinite }
+.wait > .busy { display: inline-block }
+@keyframes mw-turn { to { transform: rotate(1turn) } }
+@media (prefers-reduced-motion: reduce) { .busy { animation-duration: 2.4s } }
+
+/* the display, put on the whole screen from the card or the page */
+.filling { position: fixed; inset: 0; z-index: 2147483647; width: 100%; height: 100%; border: 0; background: #000 }
+
+/* the display: only the work, the whole screen, and its name in the lower left. The
+   buttons and the pointer come when you move */
+.display { position: fixed; inset: 0; overflow: hidden; background: #000; color: #f6efdf; color-scheme: dark; cursor: none }
+.display.awake { cursor: auto }
+.display > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 2.5s }
+.display > img.on { opacity: 1 }
+.display #named { position: absolute; left: 24px; bottom: 24px; max-width: min(560px, calc(100% - 48px)); display: grid; gap: 2px; padding: 11px 16px 12px;
+  border-radius: 12px; background: rgb(20 16 10 / .55); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3);
+  pointer-events: none }
+.display #named #title { font: 400 20px/1.25 Georgia, serif; text-wrap: pretty }
+.display #named #by { font-size: 14px; line-height: 1.35; opacity: .92 }
+.display #named #by:empty { display: none }
+.display #bar { position: absolute; top: 16px; right: 16px; left: 16px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; opacity: 0; pointer-events: none; transition: opacity .3s }
+.display.awake #bar, .display #bar:has(:focus-visible) { opacity: 1; pointer-events: auto }
+.display #bar :is(button, a, select) { display: inline-flex; align-items: center; min-height: 32px; padding: 4px 13px; border: 0; border-radius: 16px; font-size: 14px;
+  background: rgb(20 16 10 / .62); color: #f6efdf; text-decoration: none; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px) }
+.display #bar :is(button, a, select):hover { background: rgb(20 16 10 / .8) }
+.display #note { position: absolute; left: 0; right: 0; top: 45%; margin: 0; padding: 0 24px; text-align: center; color: #cfc6b4 }
+@media (pointer: coarse) { .display #bar :is(button, a, select) { min-height: 40px; padding: 4px 16px; border-radius: 20px } }
+@media (prefers-reduced-motion: reduce) { .display > img { transition: none } }
+
 /* the caption: glass over the whole card. contrast() keeps half of the picture's range
    of light, and brightness() moves that to the light or the dark end */
 .card { height: 100vh; overflow: hidden; background: #2c2821; color: #f6efdf; cursor: pointer; --pill: rgb(30 25 18 / .82) }
@@ -70,12 +104,22 @@ button { cursor: pointer }
 .card #tap { position: absolute; inset: 0; border: 0; background: none; opacity: 0; pointer-events: none }
 .card.touch:not(.off) #tap { pointer-events: auto }
 @media (pointer: coarse) { .card #acts button { min-height: 36px; padding: 3px 15px; border-radius: 18px } }
-.page progress { width: 100%; height: 10px; accent-color: #3b3020 }
-.page #big, .page #unused.ask { background: #fff6d8; border: 1px solid #c9a84a; border-radius: 6px; padding: 2px 14px; margin: 10px 0 }
-.page #unused:not(.ask) { font-size: 14px }
-.page #does:not(:has(button:not([hidden]))) { display: none }
-.page #going { border: 1px solid #cdbf9f; border-radius: 8px; padding: 12px 16px 14px; margin: 14px 0 }
-.page #going h2 { margin: 0 0 6px } .page #going p { margin: 6px 0 } .page #numbers { font-variant-numeric: tabular-nums } .page #more:empty { display: none }
-.card #adding { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; pointer-events: none }
-.card #adding i { display: block; height: 100%; background: currentColor; opacity: .55; transition: width 1s }
-.card.off #adding { display: none }
+/* bigger: one work after another, filling the card, and over it on pointing, what it is */
+.card #show, .card #info { display: none }
+.card.big #glass, .card.big #tint, .card.big #words, .card.big #acts { display: none }
+.card.big { background: #1c1913 }
+.card.big #show { display: block; position: absolute; inset: 0 }
+.card #show img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.2s }
+.card #show img.on { opacity: 1 }
+.card.big #info { display: grid; gap: 1px; position: absolute; left: 0; right: 0; bottom: 0; padding: 34px 12px 10px; color: #f6efdf;
+  background: linear-gradient(rgb(20 16 10 / 0), rgb(20 16 10 / .86) 38%); opacity: 0; pointer-events: none; transition: opacity .15s }
+.card.big.acting #info { opacity: 1; pointer-events: auto }
+.card #named { font: 400 16px/1.22 Georgia, serif; text-wrap: pretty }
+.card #by { font-size: 12.5px; line-height: 1.35 }
+.card #named:empty, .card #by:empty { display: none }
+.card #does { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px }
+.card #does :is(button, a) { display: inline-flex; align-items: center; background: rgb(255 252 244 / .9); color: #201a10; border: 0; border-radius: 14px; min-height: 28px; padding: 3px 11px; font-size: 13px; white-space: nowrap; text-decoration: none }
+.card #does button:disabled { background: rgb(255 252 244 / .35); color: #f6efdf; cursor: default }
+.card.big.touch #tap { pointer-events: auto }
+@media (pointer: coarse) { .card #does :is(button, a) { min-height: 36px; padding: 3px 15px; border-radius: 18px } }
+@media (prefers-reduced-motion: reduce) { .card #show img { transition: none } }
